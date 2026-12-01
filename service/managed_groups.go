@@ -134,7 +134,7 @@ type GroupMembersPage struct {
 func ListGroupMembers(actorID int, group string, page int) (GroupMembersPage, error) {
 	result := GroupMembersPage{Items: []GroupMember{}, Requests: []GroupMember{}}
 	err := withGroupAccess(actorID, group, authz.GroupMembersRead, func(tx *gorm.DB, actor *model.User) error {
-		query := tx.Model(&model.User{}).Where(clause.Eq{Column: "group", Value: group}).Where("role = ?", common.RoleCommonUser)
+		query := tx.Model(&model.User{}).Where(clause.Eq{Column: "group", Value: group}).Where("role IN ?", []int{common.RoleCommonUser, common.RoleAdminUser})
 		if err := query.Count(&result.Total).Error; err != nil {
 			return err
 		}
@@ -144,7 +144,7 @@ func ListGroupMembers(actorID int, group string, page int) (GroupMembersPage, er
 		if authz.GroupAllows(tx, actor, group, authz.GroupMembersManage) != nil {
 			return nil
 		}
-		return tx.Model(&model.User{}).Select("users.id", "users.username", "users.display_name", "users.status").Joins("JOIN group_join_requests ON group_join_requests.user_id = users.id").Where("group_join_requests.group_name = ? AND users.role = ?", group, common.RoleCommonUser).Order("users.id").Limit(100).Scan(&result.Requests).Error
+		return tx.Model(&model.User{}).Select("users.id", "users.username", "users.display_name", "users.status").Joins("JOIN group_join_requests ON group_join_requests.user_id = users.id").Where("group_join_requests.group_name = ? AND users.role IN ?", group, []int{common.RoleCommonUser, common.RoleAdminUser}).Order("users.id").Limit(100).Scan(&result.Requests).Error
 	})
 	return result, err
 }

@@ -42,6 +42,7 @@ export function GroupChannelRow(props: {
   pending: boolean
   onChange: (input: Parameters<typeof groupChange>[0]) => void
   onRevoke: () => void
+  onEdit: () => void
 }) {
   const { t, i18n } = useTranslation()
   const locale = toIntlLocale(i18n.resolvedLanguage || i18n.language)
@@ -64,6 +65,8 @@ export function GroupChannelRow(props: {
     : props.group.permissions.includes('channels.attach') &&
       channel.available &&
       (!channel.attached || channel.can_detach)
+  const canEdit =
+    channel.owned && props.group.permissions.includes('channels.manage')
   let status = active ? t('Enabled') : t('Not enabled')
   if (!channel.owned) {
     status = channel.attached ? t('Attached') : t('Available to attach')
@@ -113,6 +116,16 @@ export function GroupChannelRow(props: {
               }
             >
               {t('Approve channel after pricing')}
+            </Button>
+          )}
+          {canEdit && (
+            <Button
+              variant='ghost'
+              size='sm'
+              disabled={props.pending}
+              onClick={props.onEdit}
+            >
+              {t('Key and model mapping')}
             </Button>
           )}
           {canToggle && (

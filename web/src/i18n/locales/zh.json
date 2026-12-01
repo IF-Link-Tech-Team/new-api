@@ -7937,6 +7937,17 @@
     "PBR materials; ignored and not charged in Geometry mode": "PBR 材质；白模模式下不生效且不加收费用",
     "Custom face count; the default has no surcharge": "自定义面数；默认面数不加收费用",
     "Supplementary views; image input required, each view type once": "补充视图；需图片输入，每个视角只能一张",
-    "Additional output format; defaults to OBJ and GLB, or GLB for Geometry": "附加输出格式；默认 OBJ 和 GLB，白模默认 GLB"
+    "Additional output format; defaults to OBJ and GLB, or GLB for Geometry": "附加输出格式；默认 OBJ 和 GLB，白模默认 GLB",
+    "Edit dedicated group channel": "编辑分组专属渠道",
+    "Replace the API key or map requested models to upstream model names. The base URL stays as reviewed; the current key is never shown.": "可以更换 API Key，或把用户请求的模型名映射到上游模型名。Base URL 保持审核时的地址；当前 Key 不会显示。",
+    "New API key (leave blank to keep)": "新的 API Key（留空则不修改）",
+    "Model mapping (JSON)": "模型重定向（JSON）",
+    "Keys are model names users request and must be in this channel's model list; values are the upstream model names.": "键是用户请求的模型名，必须已在本渠道的模型列表里；值是上游真实模型名。",
+    "Key and model mapping": "Key 与模型重定向",
+    "Model mapping must be a JSON object of model name to upstream model name": "模型重定向必须是「模型名 → 上游模型名」的 JSON 对象",
+    "Invalid model mapping": "模型重定向格式无效",
+    "Group channel model mapping changed; reload before saving": "渠道的模型重定向已被修改，请刷新后再保存",
+    "Nothing to update": "没有需要保存的修改",
+    "Enter a new API key": "请输入新的 API Key"
   }
 }

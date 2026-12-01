@@ -50,6 +50,7 @@ export interface GroupChannel {
   available: boolean
   attached: boolean
   can_detach: boolean
+  model_mapping?: string
 }
 export interface ChannelCatalogItem {
   id: number

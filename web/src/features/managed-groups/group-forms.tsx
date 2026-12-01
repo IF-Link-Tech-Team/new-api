@@ -36,7 +36,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 
-import { groupChange, groupPath } from './api'
+import { groupChange, groupPath, type GroupChannel } from './api'
 
 const joinSchema = z.object({ group: z.string().trim().min(1).max(64) })
 const channelSchema = z.object({
@@ -44,6 +44,27 @@ const channelSchema = z.object({
   base_url: z.url().startsWith('https://'),
   key: z.string().min(1).max(65536),
   models: z.string().trim().min(1),
+})
+
+const channelConfigSchema = z.object({
+  key: z.string().max(65536),
+  model_mapping: z
+    .string()
+    .trim()
+    .refine((value) => {
+      if (!value) return true
+      try {
+        const parsed: unknown = JSON.parse(value)
+        return (
+          typeof parsed === 'object' &&
+          parsed !== null &&
+          !Array.isArray(parsed) &&
+          Object.values(parsed).every((item) => typeof item === 'string')
+        )
+      } catch {
+        return false
+      }
+    }, 'Model mapping must be a JSON object of model name to upstream model name'),
 })
 
 export function GroupJoinForm(props: { onSuccess?: () => void }) {
@@ -199,6 +220,111 @@ export function GroupChannelForm(props: {
           <div className='flex justify-end'>
             <Button disabled={mutation.isPending} type='submit'>
               {t('Submit channel')}
+            </Button>
+          </div>
+        </form>
+      </Form>
+    </Dialog>
+  )
+}
+
+export function GroupChannelConfigForm(props: {
+  group: string
+  channel: GroupChannel | null
+  onOpenChange: (open: boolean) => void
+}) {
+  const { t } = useTranslation()
+  const client = useQueryClient()
+  const current = props.channel?.model_mapping ?? ''
+  const form = useForm({
+    resolver: zodResolver(channelConfigSchema),
+    values: {
+      key: '',
+      model_mapping: current
+        ? JSON.stringify(JSON.parse(current), null, 2)
+        : '',
+    },
+  })
+  const mutation = useMutation({
+    mutationFn: (data: z.infer<typeof channelConfigSchema>) =>
+      groupChange({
+        method: 'PUT',
+        url: `${groupPath(props.group)}/channels/${props.channel?.id}/config`,
+        data: {
+          ...(data.key.trim() ? { key: data.key.trim() } : {}),
+          model_mapping: data.model_mapping,
+          expected_model_mapping: current,
+        },
+      }),
+    onSuccess: () => {
+      toast.success(t('Saved'))
+      form.reset()
+      props.onOpenChange(false)
+      void client.invalidateQueries({ queryKey: ['managed-groups'] })
+    },
+  })
+  return (
+    <Dialog
+      open={props.channel !== null}
+      onOpenChange={(open) => {
+        if (!open) form.reset()
+        props.onOpenChange(open)
+      }}
+      title={t('Edit dedicated group channel')}
+      description={t(
+        'Replace the API key or map requested models to upstream model names. The base URL stays as reviewed; the current key is never shown.'
+      )}
+    >
+      <Form {...form}>
+        <form
+          className='space-y-4'
+          onSubmit={form.handleSubmit((data) => mutation.mutate(data))}
+        >
+          <FormField
+            control={form.control}
+            name='key'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('New API key (leave blank to keep)')}</FormLabel>
+                <FormControl>
+                  <Input
+                    {...field}
+                    type='password'
+                    autoComplete='new-password'
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name='model_mapping'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('Model mapping (JSON)')}</FormLabel>
+                <FormControl>
+                  <Textarea
+                    {...field}
+                    rows={6}
+                    className='font-mono text-xs'
+                    placeholder={
+                      '{\n  "deepseek-v4.1-flash": "deepseek-v4.1-flash-1017"\n}'
+                    }
+                  />
+                </FormControl>
+                <p className='text-muted-foreground text-xs'>
+                  {t(
+                    "Keys are model names users request and must be in this channel's model list; values are the upstream model names."
+                  )}
+                </p>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <div className='flex justify-end'>
+            <Button disabled={mutation.isPending} type='submit'>
+              {t('Save')}
             </Button>
           </div>
         </form>

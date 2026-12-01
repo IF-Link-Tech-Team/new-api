@@ -7937,6 +7937,17 @@
     "PBR materials; ignored and not charged in Geometry mode": "PBR materials; ignored and not charged in Geometry mode",
     "Custom face count; the default has no surcharge": "Custom face count; the default has no surcharge",
     "Supplementary views; image input required, each view type once": "Supplementary views; image input required, each view type once",
-    "Additional output format; defaults to OBJ and GLB, or GLB for Geometry": "Additional output format; defaults to OBJ and GLB, or GLB for Geometry"
+    "Additional output format; defaults to OBJ and GLB, or GLB for Geometry": "Additional output format; defaults to OBJ and GLB, or GLB for Geometry",
+    "Edit dedicated group channel": "Edit dedicated group channel",
+    "Replace the API key or map requested models to upstream model names. The base URL stays as reviewed; the current key is never shown.": "Replace the API key or map requested models to upstream model names. The base URL stays as reviewed; the current key is never shown.",
+    "New API key (leave blank to keep)": "New API key (leave blank to keep)",
+    "Model mapping (JSON)": "Model mapping (JSON)",
+    "Keys are model names users request and must be in this channel's model list; values are the upstream model names.": "Keys are model names users request and must be in this channel's model list; values are the upstream model names.",
+    "Key and model mapping": "Key and model mapping",
+    "Model mapping must be a JSON object of model name to upstream model name": "Model mapping must be a JSON object of model name to upstream model name",
+    "Invalid model mapping": "Invalid model mapping",
+    "Group channel model mapping changed; reload before saving": "Group channel model mapping changed; reload before saving",
+    "Nothing to update": "Nothing to update",
+    "Enter a new API key": "Enter a new API key"
   }
 }

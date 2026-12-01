@@ -202,6 +202,22 @@ func SetManagedGroupChannel(c *gin.Context) {
 	groupResult(c, nil, err)
 }
 
+func SetManagedGroupChannelConfig(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	var input service.GroupChannelConfig
+	if err != nil || id <= 0 || c.ShouldBindJSON(&input) != nil {
+		common.ApiErrorT(c, "Invalid parameters")
+		return
+	}
+	err = service.UpdateGroupChannelConfig(c.GetInt("id"), c.Param("group"), id, input)
+	if err == nil {
+		model.InitChannelCache()
+		// Record what changed, never the credential itself.
+		recordManageAudit(c, "group.channel.config", map[string]any{"group": c.Param("group"), "channel_id": id, "key_rotated": input.Key != nil, "model_mapping": input.ModelMapping})
+	}
+	groupResult(c, nil, err)
+}
+
 func GetGroupAdminCatalog(c *gin.Context) {
 	channels, err := service.GroupChannelCatalog(c.Query("group"))
 	groupResult(c, channels, err)

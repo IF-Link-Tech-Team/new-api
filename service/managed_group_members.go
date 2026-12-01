@@ -9,10 +9,17 @@ import (
 	"gorm.io/gorm"
 )
 
+// Administrators are billed by their user group like everyone else, so they
+// may join a group through the same consent-and-approval flow. Root stays out:
+// a delegated group manager must never be able to move the root account.
+func groupMemberRole(role int) bool {
+	return role == common.RoleCommonUser || role == common.RoleAdminUser
+}
+
 func RequestGroupMembership(userID int, group string) error {
 	return model.DB.Transaction(func(tx *gorm.DB) error {
 		user, err := model.LockGroupUser(tx, userID)
-		if err != nil || user.Role != common.RoleCommonUser || user.Status != common.UserStatusEnabled || !authz.ValidManagedGroup(group, user.Role) {
+		if err != nil || !groupMemberRole(user.Role) || user.Status != common.UserStatusEnabled || !authz.ValidManagedGroup(group, user.Role) {
 			return authz.ErrGroupAccess
 		}
 		if user.Group == group {
@@ -29,7 +36,7 @@ func RequestGroupMembership(userID int, group string) error {
 func ReviewGroupMembership(actorID, userID int, group string, approve bool) error {
 	err := withGroupAccess(actorID, group, authz.GroupMembersManage, func(tx *gorm.DB, _ *model.User) error {
 		user, err := model.LockGroupUser(tx, userID)
-		if err != nil || user.Role != common.RoleCommonUser {
+		if err != nil || !groupMemberRole(user.Role) {
 			return authz.ErrGroupAccess
 		}
 		var request model.GroupJoinRequest
@@ -55,7 +62,7 @@ func ReviewGroupMembership(actorID, userID int, group string, approve bool) erro
 func RemoveGroupMember(actorID, userID int, group string) error {
 	err := withGroupAccess(actorID, group, authz.GroupMembersManage, func(tx *gorm.DB, _ *model.User) error {
 		user, err := model.LockGroupUser(tx, userID)
-		if err != nil || user.Role != common.RoleCommonUser || user.Group != group {
+		if err != nil || !groupMemberRole(user.Role) || user.Group != group {
 			return authz.ErrGroupAccess
 		}
 		if group == "default" {

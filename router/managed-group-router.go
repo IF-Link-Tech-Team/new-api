@@ -27,6 +27,7 @@ func registerManagedGroupRoutes(api *gin.RouterGroup) {
 	groups.GET("/:group/channels", controller.GetManagedGroupChannels)
 	groups.POST("/:group/channels", middleware.CriticalRateLimit(), controller.CreateManagedGroupChannel)
 	groups.PATCH("/:group/channels/:id", controller.SetManagedGroupChannel)
+	groups.PUT("/:group/channels/:id/config", middleware.CriticalRateLimit(), controller.SetManagedGroupChannelConfig)
 	admin := api.Group("/group-admin", middleware.RootAuth(), middleware.DisableCache())
 	admin.GET("/channels", controller.GetGroupAdminCatalog)
 	admin.PATCH("/:group/wallet", middleware.CriticalRateLimit(), controller.SetManagedGroupWallet)

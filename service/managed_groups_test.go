@@ -135,10 +135,23 @@ func TestManagedGroupsAuthorization(t *testing.T) {
 		require.NoError(t, ReviewGroupMembership(2, 3, "alpha", true))
 		members, err := ListGroupMembers(2, "alpha", 1)
 		require.NoError(t, err)
-		require.Len(t, members.Items, 1)
+		require.Len(t, members.Items, 2, "administrators billed by the group are listed as members")
 		assert.Equal(t, 3, members.Items[0].ID)
+		assert.Equal(t, 5, members.Items[1].ID)
 		assert.ErrorIs(t, RemoveGroupMember(2, 4, "alpha"), authz.ErrGroupAccess)
-		assert.ErrorIs(t, RemoveGroupMember(2, 5, "alpha"), authz.ErrGroupAccess)
+		assert.ErrorIs(t, RequestGroupMembership(1, "alpha"), authz.ErrGroupAccess, "root never enters the delegated membership flow")
+		// An administrator joins and leaves through the same consent-and-approval flow.
+		require.NoError(t, RemoveGroupMember(2, 5, "alpha"))
+		require.NoError(t, RequestGroupMembership(5, "alpha"))
+		members, err = ListGroupMembers(2, "alpha", 1)
+		require.NoError(t, err)
+		require.Len(t, members.Requests, 1)
+		assert.Equal(t, 5, members.Requests[0].ID)
+		require.NoError(t, ReviewGroupMembership(2, 5, "alpha", true))
+		var admin model.User
+		require.NoError(t, db.First(&admin, 5).Error)
+		assert.Equal(t, "alpha", admin.Group)
+		assert.Equal(t, common.RoleAdminUser, admin.Role, "joining a group never changes the system role")
 		require.NoError(t, RemoveGroupMember(2, 3, "alpha"))
 		var member model.User
 		require.NoError(t, db.First(&member, 3).Error)
@@ -277,6 +290,46 @@ func TestManagedGroupsAuthorization(t *testing.T) {
 		assert.NotContains(t, string(data), "private")
 		assert.NotContains(t, string(data), "other")
 		require.NoError(t, SetGroupGrants(1, 2, "beta", nil))
+	})
+	t.Run("dedicated_channel_key_rotation_and_model_mapping", func(t *testing.T) {
+		rotated := "rotated-secret"
+		assert.ErrorIs(t, UpdateGroupChannelConfig(2, "beta", 31, GroupChannelConfig{Key: &rotated}), authz.ErrGroupAccess)
+		assert.ErrorIs(t, UpdateGroupChannelConfig(2, "alpha", 10, GroupChannelConfig{Key: &rotated}), authz.ErrGroupAccess, "shared channel credentials stay with root")
+		assert.ErrorIs(t, UpdateGroupChannelConfig(4, "alpha", 31, GroupChannelConfig{Key: &rotated}), authz.ErrGroupAccess)
+		blank := "  "
+		assert.Error(t, UpdateGroupChannelConfig(2, "alpha", 31, GroupChannelConfig{Key: &blank}))
+		assert.Error(t, UpdateGroupChannelConfig(2, "alpha", 31, GroupChannelConfig{}))
+		require.NoError(t, UpdateGroupChannelConfig(2, "alpha", 31, GroupChannelConfig{Key: &rotated}))
+		var current model.Channel
+		require.NoError(t, db.First(&current, 31).Error)
+		assert.Equal(t, rotated, current.Key)
+		assert.Equal(t, 1, current.Status, "rotation keeps an active channel running")
+		var binding model.GroupChannel
+		require.NoError(t, db.Where("group_name = ? AND channel_id = ?", "alpha", 31).First(&binding).Error)
+		assert.True(t, binding.Reviewed, "the reviewed base URL did not change")
+
+		unknown := `{"not-listed":"upstream"}`
+		assert.Error(t, UpdateGroupChannelConfig(2, "alpha", 31, GroupChannelConfig{ModelMapping: &unknown}), "only models on the channel can be mapped")
+		invalid := `["new-model"]`
+		assert.Error(t, UpdateGroupChannelConfig(2, "alpha", 31, GroupChannelConfig{ModelMapping: &invalid}))
+		mapping := `{"new-model":"deepseek-v4.1-flash-1017"}`
+		require.NoError(t, UpdateGroupChannelConfig(2, "alpha", 31, GroupChannelConfig{ModelMapping: &mapping}))
+		assert.Error(t, UpdateGroupChannelConfig(2, "alpha", 31, GroupChannelConfig{ModelMapping: &mapping}), "stale mapping cannot overwrite a newer one")
+		require.NoError(t, db.First(&current, 31).Error)
+		assert.JSONEq(t, mapping, current.GetModelMapping())
+		views, err := ListGroupChannels(2, "alpha")
+		require.NoError(t, err)
+		data, err := common.Marshal(views)
+		require.NoError(t, err)
+		assert.NotContains(t, string(data), rotated, "credentials are write-only")
+		assert.True(t, slices.ContainsFunc(views, func(view GroupChannelView) bool {
+			return view.ID == 31 && view.ModelMapping == current.GetModelMapping()
+		}))
+		assert.False(t, slices.ContainsFunc(views, func(view GroupChannelView) bool { return !view.Owned && view.ModelMapping != "" }), "shared channel mapping is not exposed")
+		empty := ""
+		require.NoError(t, UpdateGroupChannelConfig(2, "alpha", 31, GroupChannelConfig{ModelMapping: &empty, ExpectedModelMapping: current.GetModelMapping()}))
+		require.NoError(t, db.First(&current, 31).Error)
+		assert.Empty(t, current.GetModelMapping())
 	})
 	t.Run("revocation_is_immediate_and_existing_prices_survive", func(t *testing.T) {
 		require.NoError(t, SetGroupGrants(1, 2, "alpha", nil))

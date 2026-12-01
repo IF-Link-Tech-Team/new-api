@@ -51,7 +51,7 @@ import {
   type ManagedGroup,
 } from './api'
 import { GroupChannelRow } from './group-channel-row'
-import { GroupChannelForm } from './group-forms'
+import { GroupChannelConfigForm, GroupChannelForm } from './group-forms'
 
 export function GroupChannelsPanel(props: {
   group: ManagedGroup
@@ -65,6 +65,7 @@ export function GroupChannelsPanel(props: {
   const [offerID, setOfferID] = useState('')
   const [search, setSearch] = useState('')
   const [revoke, setRevoke] = useState<GroupChannel | null>(null)
+  const [edit, setEdit] = useState<GroupChannel | null>(null)
   const catalog = useQuery({
     queryKey: ['managed-groups', props.group.name, 'catalog'],
     queryFn: () =>
@@ -169,6 +170,7 @@ export function GroupChannelsPanel(props: {
               pending={mutation.isPending}
               onChange={(input) => mutation.mutate(input)}
               onRevoke={() => setRevoke(channel)}
+              onEdit={() => setEdit(channel)}
             />
           ))}
         </ul>
@@ -257,6 +259,13 @@ export function GroupChannelsPanel(props: {
         group={props.group.name}
         open={create}
         onOpenChange={setCreate}
+      />
+      <GroupChannelConfigForm
+        group={props.group.name}
+        channel={edit}
+        onOpenChange={(open) => {
+          if (!open) setEdit(null)
+        }}
       />
     </section>
   )

@@ -24,6 +24,8 @@ type GroupChannelView struct {
 	Available bool   `json:"available"`
 	Attached  bool   `json:"attached"`
 	CanDetach bool   `json:"can_detach"`
+	// ModelMapping is only returned for dedicated channels; credentials never are.
+	ModelMapping string `json:"model_mapping,omitempty"`
 }
 
 func ListGroupChannels(actorID int, group string) ([]GroupChannelView, error) {
@@ -45,7 +47,7 @@ func ListGroupChannels(actorID int, group string) ([]GroupChannelView, error) {
 			query = query.Or("id IN ?", ids)
 		}
 		var channels []model.Channel
-		if err := query.Select("id", "name", "models", "status", "group").Order("id").Find(&channels).Error; err != nil {
+		if err := query.Select("id", "name", "models", "status", "group", "model_mapping").Order("id").Find(&channels).Error; err != nil {
 			return err
 		}
 		for _, channel := range channels {
@@ -60,6 +62,9 @@ func ListGroupChannels(actorID int, group string) ([]GroupChannelView, error) {
 				}
 				view.Owned, view.Reviewed = binding.Owned, binding.Reviewed
 				view.Available, view.CanDetach = binding.AllowAttach, binding.Attached && !binding.Owned
+				if binding.Owned {
+					view.ModelMapping = channel.GetModelMapping()
+				}
 			}
 			result = append(result, view)
 		}
@@ -279,4 +284,84 @@ func GroupChannelCatalog(group string) ([]model.Channel, error) {
 		return nil, err
 	}
 	return slices.DeleteFunc(channels, func(channel model.Channel) bool { return !groupCanShareChannel(group, &channel) }), nil
+}
+
+// GroupChannelConfig edits a dedicated channel after creation. The key is
+// write-only: it can be replaced but is never returned. The reviewed base URL
+// cannot be changed here, so a rotation does not reach a new upstream host and
+// keeps the root approval. ExpectedModelMapping guards concurrent edits.
+type GroupChannelConfig struct {
+	Key                  *string `json:"key"`
+	ModelMapping         *string `json:"model_mapping"`
+	ExpectedModelMapping string  `json:"expected_model_mapping"`
+}
+
+const maxGroupModelMappingEntries = 500
+
+func normalizeGroupModelMapping(raw string, models []string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || raw == "{}" {
+		return "", nil
+	}
+	if len(raw) > 65536 {
+		return "", errors.New("Invalid model mapping")
+	}
+	mapping := make(map[string]string)
+	if err := common.Unmarshal([]byte(raw), &mapping); err != nil {
+		return "", errors.New("Model mapping must be a JSON object of model name to upstream model name")
+	}
+	if len(mapping) > maxGroupModelMappingEntries {
+		return "", errors.New("Invalid model mapping")
+	}
+	for from, to := range mapping {
+		if strings.TrimSpace(from) != from || strings.TrimSpace(to) != to || from == "" || to == "" || len(from) > 191 || len(to) > 191 || strings.ContainsAny(from+to, "\r\n\x00") {
+			return "", errors.New("Invalid model mapping")
+		}
+		if !slices.Contains(models, from) {
+			return "", errors.New("Add the requested model to this channel's model list before mapping it: " + from)
+		}
+	}
+	data, err := common.Marshal(mapping)
+	if err != nil {
+		return "", err
+	}
+	return string(data), nil
+}
+
+func UpdateGroupChannelConfig(actorID int, group string, channelID int, input GroupChannelConfig) error {
+	if input.Key == nil && input.ModelMapping == nil {
+		return errors.New("Nothing to update")
+	}
+	if input.Key != nil {
+		key := strings.TrimSpace(*input.Key)
+		if key == "" || len(key) > 65536 {
+			return errors.New("Enter a new API key")
+		}
+		input.Key = &key
+	}
+	return withGroupAccess(actorID, group, authz.GroupChannelsManage, func(tx *gorm.DB, _ *model.User) error {
+		channel, err := lockOwnedGroupChannel(tx, group, channelID)
+		if err != nil {
+			return err
+		}
+		updates := map[string]any{}
+		if input.ModelMapping != nil {
+			if channel.GetModelMapping() != input.ExpectedModelMapping {
+				return errors.New("Group channel model mapping changed; reload before saving")
+			}
+			mapping, err := normalizeGroupModelMapping(*input.ModelMapping, channel.GetModels())
+			if err != nil {
+				return err
+			}
+			if mapping == "" {
+				updates["model_mapping"] = nil
+			} else {
+				updates["model_mapping"] = mapping
+			}
+		}
+		if input.Key != nil {
+			updates["key"] = *input.Key
+		}
+		return tx.Model(channel).Updates(updates).Error
+	})
 }
