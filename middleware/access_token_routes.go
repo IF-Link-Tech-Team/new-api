@@ -47,6 +47,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"GET /api/managed-groups/:group/models":                  accessTokenSessionRule,
 	"PUT /api/managed-groups/:group/channels/:id/models":     accessTokenSessionRule,
 	"PUT /api/managed-groups/:group/channels/:id/prices":     accessTokenSessionRule,
+	"PUT /api/managed-groups/:group/channels/:id/config":     accessTokenSessionRule,
 	"GET /api/managed-groups":                                accessTokenSessionRule,
 	"GET /api/managed-groups/wallet":                         accessTokenSessionRule,
 	"GET /api/managed-groups/:group/wallet":                  accessTokenSessionRule,
