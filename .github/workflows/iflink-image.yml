@@ -1,0 +1,68 @@
+name: IF.Link image (GHCR)
+
+# Builds the production image on GitHub instead of on the server, with
+# BuildKit layer cache stored in GitHub Actions cache. The server only needs
+# `docker pull ghcr.io/if-link-tech-team/new-api:<tag>`.
+
+on:
+  push:
+    branches:
+      - codex/production-media-v2-20261119
+  workflow_dispatch:
+
+concurrency:
+  group: iflink-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          fetch-depth: 1
+
+      - name: Resolve tags & write VERSION
+        id: v
+        run: |
+          BR=$(printf '%s' "${GITHUB_REF_NAME}" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9_.-]+/-/g; s/^[.-]+//; s/[.-]+$//')
+          SHORT=$(git rev-parse --short HEAD)
+          VERSION="${BR}-$(date +'%Y%m%d')-${SHORT}"
+          echo "$VERSION" > VERSION
+          IMAGE="ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')"
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+          echo "branch=$BR" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4.2.0
+
+      - name: Log in to GHCR
+        uses: docker/login-action@c99871dec2022cc055c062a10cc1a1310835ceb4 # v4.3.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & push
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ steps.v.outputs.image }}:${{ steps.v.outputs.branch }}
+            ${{ steps.v.outputs.image }}:${{ steps.v.outputs.version }}
+          cache-from: type=gha,scope=iflink-image
+          cache-to: type=gha,scope=iflink-image,mode=max
+
+      - name: Summary
+        run: |
+          echo "### Image" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          echo "${{ steps.v.outputs.image }}:${{ steps.v.outputs.version }}" >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
