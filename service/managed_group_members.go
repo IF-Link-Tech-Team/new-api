@@ -2,10 +2,12 @@ package service
 
 import (
 	"errors"
+	"strings"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/service/authz"
+	"github.com/QuantumNous/new-api/setting/ratio_setting"
 	"gorm.io/gorm"
 )
 
@@ -16,7 +18,32 @@ func groupMemberRole(role int) bool {
 	return role == common.RoleCommonUser || role == common.RoleAdminUser
 }
 
+// canonicalGroupName resolves a typed group name case-insensitively to the
+// configured spelling ("astro" -> "Astro"). An exact match always wins; an
+// ambiguous or unknown name is returned unchanged so validation rejects it.
+func canonicalGroupName(input string) string {
+	name := strings.TrimSpace(input)
+	groups := ratio_setting.GetGroupRatioCopy()
+	if _, ok := groups[name]; ok {
+		return name
+	}
+	match := ""
+	for candidate := range groups {
+		if strings.EqualFold(candidate, name) {
+			if match != "" {
+				return name
+			}
+			match = candidate
+		}
+	}
+	if match == "" {
+		return name
+	}
+	return match
+}
+
 func RequestGroupMembership(userID int, group string) error {
+	group = canonicalGroupName(group)
 	return model.DB.Transaction(func(tx *gorm.DB) error {
 		user, err := model.LockGroupUser(tx, userID)
 		if err != nil || !groupMemberRole(user.Role) || user.Status != common.UserStatusEnabled || !authz.ValidManagedGroup(group, user.Role) {

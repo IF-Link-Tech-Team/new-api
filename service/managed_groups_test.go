@@ -130,7 +130,10 @@ func TestManagedGroupsAuthorization(t *testing.T) {
 	t.Run("membership_requires_account_holder_consent", func(t *testing.T) {
 		assert.ErrorIs(t, ReviewGroupMembership(2, 4, "alpha", true), authz.ErrGroupAccess)
 		assert.ErrorIs(t, RequestGroupMembership(3, "内部"), authz.ErrGroupAccess)
-		require.NoError(t, RequestGroupMembership(3, "alpha"))
+		require.NoError(t, RequestGroupMembership(3, "ALPHA"), "group names are matched case-insensitively")
+		var pending model.GroupJoinRequest
+		require.NoError(t, db.Where("user_id = ?", 3).First(&pending).Error)
+		assert.Equal(t, "alpha", pending.GroupName, "the canonical spelling is stored")
 		assert.ErrorIs(t, ReviewGroupMembership(2, 3, "beta", true), authz.ErrGroupAccess)
 		require.NoError(t, ReviewGroupMembership(2, 3, "alpha", true))
 		members, err := ListGroupMembers(2, "alpha", 1)
