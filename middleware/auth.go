@@ -83,7 +83,7 @@ func authHelper(c *gin.Context, minRole int) {
 			return
 		}
 	case dashboardCredentialAdminM2M:
-		if !enforceAccessTokenRoute(c, false, requestAdminM2MLookup(c).grant.Scopes, true) {
+		if !enforceAdminM2MRoute(c, requestAdminM2MLookup(c).grant.Scopes, true) {
 			return
 		}
 	}
@@ -134,7 +134,7 @@ func TryUserAuth() func(c *gin.Context) {
 				credentialKind = dashboardCredentialUnmatched
 			}
 		case dashboardCredentialAdminM2M:
-			if user.Status != common.UserStatusEnabled || !enforceAccessTokenRoute(c, false, requestAdminM2MLookup(c).grant.Scopes, false) {
+			if user.Status != common.UserStatusEnabled || !enforceAdminM2MRoute(c, requestAdminM2MLookup(c).grant.Scopes, false) {
 				credentialKind = dashboardCredentialUnmatched
 			}
 		}
@@ -341,7 +341,7 @@ func lookupAdminM2M(c *gin.Context, raw string) *adminM2MLookup {
 	if requestID := c.GetHeader("X-Request-Id"); requestID != "" && len(requestID) <= 64 {
 		common.SetContextKey(c, constant.ContextKeyAdminM2MRequestID, requestID)
 	}
-	subject := c.GetHeader(adminM2MActorSubjectHeader)
+	subject := strings.TrimSpace(c.GetHeader(adminM2MActorSubjectHeader))
 	if subject == "" || utf8.RuneCountInString(subject) > 256 {
 		lookup.err = service.ErrAdminM2MActorRequired
 		return lookup
@@ -397,6 +397,33 @@ func enforceAccessTokenRoute(c *gin.Context, legacy bool, scopes []string, abort
 		abortWithWebMessage(c, http.StatusForbidden, code, message)
 	}
 	return false
+}
+
+// adminM2MSessionOnlyRoute reports route shapes an admin M2M token may never
+// call, whatever its scopes grant: per-account self-service, login session
+// management, and key reveal or rotation.
+func adminM2MSessionOnlyRoute(fullPath string) bool {
+	if fullPath == "/api/user/self" || strings.HasPrefix(fullPath, "/api/user/self/") {
+		return true
+	}
+	if fullPath == "/api/user/sessions" || strings.HasPrefix(fullPath, "/api/user/sessions/") {
+		return true
+	}
+	return strings.HasSuffix(fullPath, "/key") || strings.HasSuffix(fullPath, "/keys") || strings.HasSuffix(fullPath, "/rotate")
+}
+
+// enforceAdminM2MRoute refuses session-only routes and otherwise applies the
+// access token route rule to the token grant. With abort set it writes the 403
+// response and records the reason in the access audit.
+func enforceAdminM2MRoute(c *gin.Context, scopes []string, abort bool) bool {
+	if adminM2MSessionOnlyRoute(c.FullPath()) {
+		if abort {
+			setAccessTokenAuditParam(c, "failure_reason", "session_required")
+			abortWithWebMessage(c, http.StatusForbidden, "AUTH_SESSION_REQUIRED", common.NewMessage(accessTokenSessionRequiredMsg))
+		}
+		return false
+	}
+	return enforceAccessTokenRoute(c, false, scopes, abort)
 }
 
 // setAccessTokenContext exposes the token grant to handlers. Scoped tokens

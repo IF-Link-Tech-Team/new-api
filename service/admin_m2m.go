@@ -5,22 +5,31 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/url"
 	"os"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/coreos/go-oidc/v3/oidc"
+	"github.com/go-jose/go-jose/v4"
 	"github.com/golang-jwt/jwt/v5"
 )
 
-// adminM2MClockLeeway is the clock skew allowed on exp and iat.
-const adminM2MClockLeeway = 60 * time.Second
+const (
+	// adminM2MClockLeeway is the clock skew allowed on exp and iat.
+	adminM2MClockLeeway = 60 * time.Second
+	// adminM2MKeyRefreshInterval is the minimum time between Logto JWKS fetches.
+	adminM2MKeyRefreshInterval = time.Minute
+)
+
+var errAdminM2MKeysUnavailable = errors.New("Logto signing keys are unavailable")
 
 var (
 	// ErrAdminM2MTokenInvalid rejects a token that names the configured Logto
@@ -110,7 +119,7 @@ func ConfigureAdminM2M(config AdminM2MConfig, client *http.Client) error {
 		client = http.DefaultClient
 	}
 	issuer := endpoint.String() + "/oidc"
-	keys := oidc.NewRemoteKeySet(oidc.ClientContext(context.Background(), client), issuer+"/jwks")
+	keys := newAdminM2MKeySet(client, issuer+"/jwks")
 	adminM2M.Store(&adminM2MVerifier{
 		issuer:    issuer,
 		clientIDs: slices.Clone(config.ClientIDs),
@@ -178,4 +187,107 @@ func ParseAdminM2MToken(ctx context.Context, raw string) (grant AdminM2MGrant, c
 		return AdminM2MGrant{}, true, fmt.Errorf("%w: client %q is not allowed", ErrAdminM2MTokenInvalid, claims.ClientID)
 	}
 	return AdminM2MGrant{ClientID: claims.ClientID, Scopes: strings.Fields(claims.Scope)}, true, nil
+}
+
+// adminM2MKeySet is the Logto oidc.KeySet. It keeps the fetched JWKS for at
+// least minInterval, so tokens with an unknown key id reuse the cached keys
+// instead of making every request fetch the JWKS. Concurrent fetches serialize
+// on the lock, so at most one fetch starts per window.
+type adminM2MKeySet struct {
+	client      *http.Client
+	url         string
+	minInterval time.Duration
+	now         func() time.Time
+
+	mu        sync.Mutex
+	fetchedAt time.Time
+	keys      []jose.JSONWebKey
+}
+
+func newAdminM2MKeySet(client *http.Client, url string) *adminM2MKeySet {
+	return &adminM2MKeySet{client: client, url: url, minInterval: adminM2MKeyRefreshInterval, now: time.Now}
+}
+
+func (s *adminM2MKeySet) VerifySignature(ctx context.Context, raw string) ([]byte, error) {
+	jws, err := jose.ParseSigned(raw, []jose.SignatureAlgorithm{jose.RS256, jose.ES384})
+	if err != nil {
+		return nil, err
+	}
+	if len(jws.Signatures) != 1 {
+		return nil, errors.New("admin M2M token must carry exactly one signature")
+	}
+	keyID := jws.Signatures[0].Header.KeyID
+	if payload, ok := adminM2MVerifyWithKeys(jws, keyID, s.cachedKeys()); ok {
+		return payload, nil
+	}
+	keys, err := s.refresh(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if payload, ok := adminM2MVerifyWithKeys(jws, keyID, keys); ok {
+		return payload, nil
+	}
+	return nil, errors.New("no Logto signing key matches the token")
+}
+
+func adminM2MVerifyWithKeys(jws *jose.JSONWebSignature, keyID string, keys []jose.JSONWebKey) ([]byte, bool) {
+	for i := range keys {
+		if keyID != "" && keys[i].KeyID != keyID {
+			continue
+		}
+		if payload, err := jws.Verify(&keys[i]); err == nil {
+			return payload, true
+		}
+	}
+	return nil, false
+}
+
+func (s *adminM2MKeySet) cachedKeys() []jose.JSONWebKey {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.keys
+}
+
+// refresh fetches the JWKS unless one was fetched within minInterval. The
+// fetch does not depend on the caller's request context, so a canceled
+// request cannot abort it for requests waiting on the lock.
+func (s *adminM2MKeySet) refresh(ctx context.Context) ([]jose.JSONWebKey, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.fetchedAt.IsZero() && s.now().Sub(s.fetchedAt) < s.minInterval {
+		return nil, errAdminM2MKeysUnavailable
+	}
+	s.fetchedAt = s.now()
+	fetchCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
+	keys, err := s.fetch(fetchCtx)
+	if err != nil {
+		return nil, err
+	}
+	s.keys = keys
+	return keys, nil
+}
+
+func (s *adminM2MKeySet) fetch(ctx context.Context) ([]jose.JSONWebKey, error) {
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, s.url, nil)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", errAdminM2MKeysUnavailable, err)
+	}
+	request.Header.Set("Accept", "application/json")
+	response, err := s.client.Do(request)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", errAdminM2MKeysUnavailable, err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("%w: JWKS status %d", errAdminM2MKeysUnavailable, response.StatusCode)
+	}
+	var set jose.JSONWebKeySet
+	if err := common.DecodeJson(io.LimitReader(response.Body, 1<<20), &set); err != nil {
+		return nil, fmt.Errorf("%w: %v", errAdminM2MKeysUnavailable, err)
+	}
+	if len(set.Keys) == 0 {
+		return nil, fmt.Errorf("%w: the JWKS is empty", errAdminM2MKeysUnavailable)
+	}
+	return set.Keys, nil
 }

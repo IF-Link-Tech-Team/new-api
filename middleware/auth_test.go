@@ -728,11 +728,16 @@ func TestAdminM2MTokenActsForLinkedUser(t *testing.T) {
 	})
 	router.GET("/api/token-or-user", TokenOrUserAuth(), identity)
 	router.GET("/api/status", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	router.GET("/api/user/self", UserAuth(), identity)
+	router.GET("/api/user/sessions", UserAuth(), identity)
+	router.POST("/api/token/:id/key", UserAuth(), identity)
+	router.POST("/api/token/:id/rotate", UserAuth(), identity)
 
 	otherRSA, err := rsa.GenerateKey(rand.Reader, 2048)
 	require.NoError(t, err)
 	valid := issuer.token(t, nil)
 	readOnly := issuer.token(t, func(claims jwt.MapClaims) { claims["scope"] = "user:read channel:read" })
+	selfService := issuer.token(t, func(claims jwt.MapClaims) { claims["scope"] = "profile:read api_key:reveal api_key:write" })
 	for _, test := range []struct {
 		name, method, path, token, actor, code string
 		status                                 int
@@ -758,11 +763,16 @@ func TestAdminM2MTokenActsForLinkedUser(t *testing.T) {
 		{name: "read scopes cannot change channel status", method: http.MethodPost, path: "/api/channel/7/status", token: readOnly, actor: "logto-admin", status: http.StatusForbidden, code: "ACCESS_TOKEN_SCOPE_DENIED"},
 		{name: "missing actor", method: http.MethodGet, path: "/api/user/", token: valid, status: http.StatusBadRequest, code: "ACTOR_REQUIRED"},
 		{name: "oversized actor", method: http.MethodGet, path: "/api/user/", token: valid, actor: strings.Repeat("s", 257), status: http.StatusBadRequest, code: "ACTOR_REQUIRED"},
+		{name: "actor header with surrounding spaces", method: http.MethodGet, path: "/api/user/", token: valid, actor: "  logto-admin\t", status: http.StatusOK},
 		{name: "actor not linked", method: http.MethodGet, path: "/api/user/", token: valid, actor: "logto-stranger", status: http.StatusForbidden, code: "ACTOR_NOT_LINKED"},
 		{name: "actor linked to two users", method: http.MethodGet, path: "/api/user/", token: valid, actor: "logto-twin", status: http.StatusForbidden, code: "ACTOR_NOT_LINKED"},
 		{name: "actor below the minimum role", method: http.MethodGet, path: "/api/user/", token: valid, actor: "logto-member", status: http.StatusForbidden, code: "AUTH_INSUFFICIENT_PRIVILEGE"},
 		{name: "disabled actor", method: http.MethodGet, path: "/api/user/", token: valid, actor: "logto-disabled", status: http.StatusUnauthorized, code: "AUTH_USER_DISABLED"},
 		{name: "not accepted where route rules do not apply", method: http.MethodGet, path: "/api/token-or-user", token: valid, actor: "logto-admin", status: http.StatusForbidden, code: "AUTH_SESSION_REQUIRED"},
+		{name: "self-service route even with its scope", method: http.MethodGet, path: "/api/user/self", token: selfService, actor: "logto-admin", status: http.StatusForbidden, code: "AUTH_SESSION_REQUIRED"},
+		{name: "session management route", method: http.MethodGet, path: "/api/user/sessions", token: selfService, actor: "logto-admin", status: http.StatusForbidden, code: "AUTH_SESSION_REQUIRED"},
+		{name: "key reveal route even with its scope", method: http.MethodPost, path: "/api/token/1/key", token: selfService, actor: "logto-admin", status: http.StatusForbidden, code: "AUTH_SESSION_REQUIRED"},
+		{name: "key rotation route", method: http.MethodPost, path: "/api/token/1/rotate", token: selfService, actor: "logto-admin", status: http.StatusForbidden, code: "AUTH_SESSION_REQUIRED"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			response := adminM2MRequest(router, test.method, test.path, test.token, test.actor)
@@ -808,7 +818,7 @@ func TestAdminM2MTokenActsForLinkedUser(t *testing.T) {
 	require.NoError(t, model.LOG_DB.Model(&model.AuditLog{}).Count(&auditsAfter).Error)
 	assert.Equal(t, auditsBefore, auditsAfter)
 	assert.Equal(t, http.StatusUnauthorized, adminM2MRequest(router, http.MethodGet, "/api/user/", forged, "logto-admin").Code)
-	assert.Equal(t, fetches+1, issuer.jwksFetches.Load())
+	assert.Equal(t, fetches, issuer.jwksFetches.Load(), "an unknown key id reuses the cached keys inside the refresh window")
 
 	// Revoking the actor's Casbin permission rejects a token that still carries the scope.
 	require.NoError(t, authz.SetUserPermissions(admin.Id, authz.PermissionsMap{authz.ResourceChannel: {authz.ActionRead: false}}))
@@ -842,4 +852,23 @@ func TestAdminM2MDisabledUnlessFullyConfigured(t *testing.T) {
 
 	t.Setenv("LOGTO_ENDPOINT", "http://logto.example.test")
 	assert.Error(t, service.InitAdminM2M(), "a plaintext JWKS endpoint off loopback is refused")
+}
+
+func TestAdminM2MRefetchesSigningKeysAtMostOncePerWindow(t *testing.T) {
+	issuer := setupAdminM2MTest(t)
+	createMiddlewareOidcUser(t, "m2m-throttle-admin", "logto-throttle", common.RoleAdminUser)
+	router := gin.New()
+	router.Use(AccessTokenAudit())
+	router.GET("/api/user/", AdminAuth(), func(c *gin.Context) { c.Status(http.StatusNoContent) })
+
+	otherRSA, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+	forged := issuer.sign(t, jwt.SigningMethodRS256, "rotated", otherRSA, nil)
+	for range 5 {
+		assert.Equal(t, http.StatusUnauthorized, adminM2MRequest(router, http.MethodGet, "/api/user/", forged, "logto-throttle").Code)
+	}
+	assert.Equal(t, int32(1), issuer.jwksFetches.Load(), "at most one fetch starts per window")
+
+	assert.Equal(t, http.StatusNoContent, adminM2MRequest(router, http.MethodGet, "/api/user/", issuer.token(t, nil), "logto-throttle").Code)
+	assert.Equal(t, int32(1), issuer.jwksFetches.Load(), "a key from the fetched set verifies without another fetch")
 }
