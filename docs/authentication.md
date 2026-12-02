@@ -155,6 +155,41 @@ Redis 限流使用原子 Lua 固定窗口，替代旧的近似滑动窗口 List 
 - 用户被禁用期间，其令牌全部不可用，重新启用后恢复；注销或删除用户时，其令牌被删除。
 - 最后使用时间和 IP 每个令牌每分钟最多更新一次；更新失败不影响请求。
 
+## Logto 管理 M2M 调用
+
+IF.Platform 控制台的管理后台由平台服务端代管理员调用面板管理接口：平台用自己的 Logto 机器对机器应用（`client_credentials`）换取访问令牌，以 `Authorization: Bearer <token>` 发送，并用 `X-IFLink-Actor-Subject` 指明发起操作的管理员。这是与浏览器会话、PAT 并列的第四种面板凭据，平台侧约定见 IF.Platform 仓库的 `docs/admin-m2m-contract.md`。
+
+```env
+LOGTO_ENDPOINT=https://auth.iflink.tech
+ADMIN_API_RESOURCE=https://token.iflink.tech/admin-api
+ADMIN_M2M_ALLOWED_CLIENT_IDS=<平台 M2M 应用的 client_id>,<可选的第二个>
+```
+
+- 三个变量缺任一个，这种凭据就不存在，面板鉴权与未配置时完全一致。只配置了其中一部分会在启动时告警。`LOGTO_ENDPOINT` 必须是 HTTPS（只有回环地址允许 HTTP，供本地替身使用），否则服务拒绝启动。
+- 令牌必须同时满足：签名可由 `${LOGTO_ENDPOINT}/oidc/jwks` 验证（公钥缓存，遇到未知 `kid` 时重新拉取），算法为 RS256 或 ES384；`iss` 等于 `${LOGTO_ENDPOINT}/oidc`；`aud` 含 `ADMIN_API_RESOURCE`；`client_id` 在白名单内；`exp`、`iat` 有效，允许 60 秒时钟偏差。`iss` 是该 Logto 的令牌一旦校验失败即返回 401 `INVALID_ADMIN_TOKEN`，不会再被当作 PAT 或中继 API Key 尝试。
+- 操作者是 `users.oidc_id` 等于 `X-IFLink-Actor-Subject` 的用户，即通过 OIDC（Logto）登录绑定过的账号。请求头缺失或超过 256 字符返回 400 `ACTOR_REQUIRED`；没有、或有多于一个用户绑定该 subject 时返回 403 `ACTOR_NOT_LINKED`。之后的判断与 PAT 相同且每次请求实时读取：用户被禁用返回 401 `AUTH_USER_DISABLED`，角色低于路由要求返回 403 `AUTH_INSUFFICIENT_PRIVILEGE`，Casbin 权限照常生效；在 new-api 里撤销该管理员的角色或权限，下一次调用即被拒绝。
+- **scope 与平台约定不同**：令牌的 `scope` 直接使用上文 PAT 的 scope 名（如 `user:read`、`channel:read`），不用 `admin:read` / `admin:write`。每条路由声明的 scope 是唯一依据：未声明的路由返回 403 `ACCESS_TOKEN_ROUTE_UNDECLARED`，缺 scope 返回 403 `ACCESS_TOKEN_SCOPE_DENIED`（不是约定里的 `INSUFFICIENT_SCOPE`）。在 Logto 中，为该 API 资源定义这些权限名并授予平台的 M2M 应用；平台换取令牌时在 `scope` 中列出需要的权限。
+- 这种凭据没有浏览器会话，也没有二次验证身份：只接受会话的接口（PAT 管理、登录会话管理等）返回 403 `AUTH_SESSION_REQUIRED`；要求 `X-Security-Proof` 的操作一律返回 403 `SECURITY_PROOF_INVALID`，包括 `POST /api/user/manage` 的 `disable`、`enable`、`promote`、`demote` 与 `delete`，以及删除用户、重置 Passkey/2FA、清除绑定、查看渠道密钥。因此平台不能经此禁用或启用用户；也不要为此授予 `user:write`，它仍允许不需要二次验证的 `add_quota`、修改用户资料和创建普通用户。
+- 审计照常写入，归属于操作者：每个经过面板鉴权、且已解析出操作者的请求写一条 `access_token` 类审计（`auth_method` 为 `logto_m2m`，`token_ref` 为空），管理写操作的兜底审计与 handler 内的审计同样标记 `logto_m2m`。与 PAT 不同，M2M 令牌在路由鉴权时才校验（位于限流之后），公开接口和被限流拒绝的请求不会校验令牌，也不写审计，匿名请求因此无法在限流前触发对 Logto JWKS 的请求。`root_info`（仅 root 可见）记录 `m2m_client_id`，以及不超过 64 字符的 `X-Request-Id`（`m2m_request_id`）。平台不需要 Origin/CSRF 头，面板 Bearer 接口本来就不检查它们。
+
+响应使用面板通用包络 `{"success": bool, "message": string, "message_key"?: string, "data"?: any, "code"?: string}`。鉴权失败带 `code` 和对应的 HTTP 状态；多数业务错误则是 HTTP 200 加 `"success": false`，调用方必须检查 `success`。分页列表的 `data` 为 `{"page", "page_size", "total", "items"}`，参数为 `p` 与 `page_size`（默认 10，最大 100）。
+
+只读运营面板加渠道启停所需的 scope 为 `user:read channel:read log:read billing:read redemption:read channel:operate`。运营控制台可使用的接口：
+
+| 接口 | scope | 说明 |
+| --- | --- | --- |
+| `GET /api/user/?p=&page_size=`、`GET /api/user/search?keyword=` | `user:read` | 用户列表与搜索；列表包含已软删除的用户 |
+| `GET /api/channel/?p=&page_size=&status=` | `channel:read` | 渠道列表，含 `status`（1 启用、2 手动禁用、3 自动禁用），密钥字段为空 |
+| `POST /api/channel/:id/status`、`POST /api/channel/status/batch` | `channel:operate` | 启用/禁用渠道，`{"status": 1 或 2}`，批量为 `{"ids": [...], "status": ...}` |
+| `GET /api/log/stat` | `log:read` | 时间段消耗额度，以及最近 60 秒的 RPM/TPM |
+| `GET /api/data/?start_timestamp=&end_timestamp=`、`GET /api/data/flow` | `log:read` | 按小时、按模型的用量；flow 为按用户/分组/模型/渠道的流量 |
+| `GET /api/user/topup` | `billing:read` | 充值订单 |
+| `GET /api/subscription/admin/compensation-orders` | `billing:read` | 待补偿订单，游标分页（`limit`、`before_id`，返回 `next_id`） |
+| `GET /api/redemption/` | `redemption:read` | 兑换码列表；返回完整兑换码，展示时应遮盖 |
+| `GET /api/status` | 无 | 公开状态，不需要令牌；`start_time` 为进程启动时间 |
+
+不要轮询：`GET /api/channel/test` 会创建一个后台任务，逐个渠道真实调用上游，按设置自动禁用或重新启用渠道并写入消费日志；`GET /api/channel/test/:id` 同样真实调用上游并写消费日志；`GET /api/channel/update_balance`（及 `/:id`）会请求上游余额接口。这些接口只应由管理员显式触发。启用 `GlobalAPIRateLimit` 时，全部 `/api` 请求按客户端 IP 计数限流，平台从单一出口地址调用时应控制频率。
+
 ## 临时鉴权流程与二次验证
 
 OAuth state、2FA pending、Passkey ceremony、Telegram bind 等临时状态存放在 `auth_flows`。客户端只持有随机 `flow_token`，数据库仅保存 HMAC 摘要；流程具有用途、provider、intent、用户和登录会话绑定，并且只能原子消费一次。OAuth 注册的 affiliate code 也随登录 AuthFlow 保存。
