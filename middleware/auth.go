@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/constant"
@@ -28,6 +29,10 @@ const (
 	accessTokenLookupContextKey   = "access_token_lookup"
 	accessTokenIdentityContextKey = "access_token_identity"
 	accessTokenSessionRequiredMsg = "a dashboard login session is required"
+	adminM2MLookupContextKey      = "admin_m2m_lookup"
+	// adminM2MActorSubjectHeader carries the Logto subject of the user an
+	// admin M2M client acts for.
+	adminM2MActorSubjectHeader = "X-IFLink-Actor-Subject"
 )
 
 type dashboardCredentialKind int
@@ -36,6 +41,10 @@ const (
 	dashboardCredentialUnmatched dashboardCredentialKind = iota
 	dashboardCredentialInternal
 	dashboardCredentialPAT
+	// dashboardCredentialAdminM2M is a Logto M2M access token acting for the
+	// user named by X-IFLink-Actor-Subject. Like a PAT it is bound by the
+	// access token route rules, and it has no browser session or step-up identity.
+	dashboardCredentialAdminM2M
 )
 
 func validUserInfo(username string, role int) bool {
@@ -53,7 +62,7 @@ func authHelper(c *gin.Context, minRole int) {
 	if _, started := c.Get(accessTokenAuditContextKey); !started {
 		defer finishAccessTokenAudit(c)
 	}
-	user, identity, useAccessToken, err := authenticateDashboardRequest(c)
+	user, identity, credentialKind, err := authenticateDashboardRequest(c)
 	if err != nil {
 		writeDashboardAuthError(c, err)
 		return
@@ -67,9 +76,14 @@ func authHelper(c *gin.Context, minRole int) {
 		return
 	}
 	var lookup *accessTokenLookup
-	if useAccessToken {
+	switch credentialKind {
+	case dashboardCredentialPAT:
 		lookup = requestAccessTokenLookup(c)
-		if !enforceAccessTokenRoute(c, lookup, true) {
+		if !enforceAccessTokenRoute(c, lookup.legacy, lookup.token.GetScopes(), true) {
+			return
+		}
+	case dashboardCredentialAdminM2M:
+		if !enforceAccessTokenRoute(c, false, requestAdminM2MLookup(c).grant.Scopes, true) {
 			return
 		}
 	}
@@ -77,7 +91,7 @@ func authHelper(c *gin.Context, minRole int) {
 		abortWithWebMessage(c, http.StatusUnauthorized, "AUTH_USER_INVALID", common.NewMessage("Unauthorized, invalid user info"))
 		return
 	}
-	setDashboardAuthContext(c, user, identity, useAccessToken)
+	setDashboardAuthContext(c, user, identity, credentialKind != dashboardCredentialInternal)
 	if lookup != nil {
 		setAccessTokenContext(c, lookup)
 	}
@@ -113,14 +127,19 @@ func TryUserAuth() func(c *gin.Context) {
 		// Optional authentication never elevates a token beyond its grant: a
 		// token the route would reject leaves the request anonymous.
 		var lookup *accessTokenLookup
-		if credentialKind == dashboardCredentialPAT {
+		switch credentialKind {
+		case dashboardCredentialPAT:
 			lookup = requestAccessTokenLookup(c)
-			if user.Status != common.UserStatusEnabled || !enforceAccessTokenRoute(c, lookup, false) {
+			if user.Status != common.UserStatusEnabled || !enforceAccessTokenRoute(c, lookup.legacy, lookup.token.GetScopes(), false) {
+				credentialKind = dashboardCredentialUnmatched
+			}
+		case dashboardCredentialAdminM2M:
+			if user.Status != common.UserStatusEnabled || !enforceAccessTokenRoute(c, false, requestAdminM2MLookup(c).grant.Scopes, false) {
 				credentialKind = dashboardCredentialUnmatched
 			}
 		}
 		if credentialKind != dashboardCredentialUnmatched {
-			setDashboardAuthContext(c, user, identity, credentialKind == dashboardCredentialPAT)
+			setDashboardAuthContext(c, user, identity, credentialKind != dashboardCredentialInternal)
 			if credentialKind == dashboardCredentialPAT {
 				setAccessTokenContext(c, lookup)
 			}
@@ -147,7 +166,7 @@ func RootAuth() func(c *gin.Context) {
 	}
 }
 
-// GetAuthIdentity returns a dashboard session identity. PAT-authenticated
+// GetAuthIdentity returns a dashboard session identity. PAT and admin M2M
 // requests intentionally have no SessionID and cannot manage browser sessions.
 func GetAuthIdentity(c *gin.Context) (service.AuthIdentity, bool) {
 	value, ok := c.Get(authIdentityContextKey)
@@ -178,7 +197,8 @@ func GetSessionAuthIdentity(c *gin.Context) (service.AuthIdentity, bool) {
 
 // GetStepUpIdentity returns the identity that may request and consume
 // security verification proofs: a browser session, or a scoped access token
-// bound to its own pat:<id> session. Legacy access tokens have neither.
+// bound to its own pat:<id> session. Legacy access tokens and admin M2M
+// tokens have neither.
 func GetStepUpIdentity(c *gin.Context) (service.AuthIdentity, bool) {
 	if identity, ok := GetSessionAuthIdentity(c); ok {
 		return identity, true
@@ -191,15 +211,15 @@ func GetStepUpIdentity(c *gin.Context) (service.AuthIdentity, bool) {
 	return identity, ok && identity.UserID > 0 && identity.SessionID != ""
 }
 
-func authenticateDashboardRequest(c *gin.Context) (*model.UserBase, service.AuthIdentity, bool, error) {
+func authenticateDashboardRequest(c *gin.Context) (*model.UserBase, service.AuthIdentity, dashboardCredentialKind, error) {
 	user, identity, credentialKind, err := classifyDashboardCredential(c)
 	if err != nil {
-		return nil, service.AuthIdentity{}, credentialKind == dashboardCredentialPAT, err
+		return nil, service.AuthIdentity{}, credentialKind, err
 	}
 	if credentialKind == dashboardCredentialUnmatched {
-		return nil, service.AuthIdentity{}, false, service.ErrAuthTokenInvalid
+		return nil, service.AuthIdentity{}, credentialKind, service.ErrAuthTokenInvalid
 	}
-	return user, identity, credentialKind == dashboardCredentialPAT, nil
+	return user, identity, credentialKind, nil
 }
 
 func classifyDashboardCredential(c *gin.Context) (*model.UserBase, service.AuthIdentity, dashboardCredentialKind, error) {
@@ -218,9 +238,18 @@ func classifyDashboardCredential(c *gin.Context) (*model.UserBase, service.AuthI
 		}
 		return user, identity, dashboardCredentialInternal, nil
 	}
+	if m2m := lookupAdminM2M(c, raw); m2m != nil {
+		if m2m.user != nil {
+			beginAccessTokenAudit(c, m2m.user, model.AuditAuthMethodAdminM2M, "")
+		}
+		if m2m.err != nil {
+			return nil, service.AuthIdentity{}, dashboardCredentialAdminM2M, m2m.err
+		}
+		return m2m.user, service.AuthIdentity{UserID: m2m.user.Id, UserAuthVersion: m2m.user.AuthVersion}, dashboardCredentialAdminM2M, nil
+	}
 	lookup := lookupAccessToken(c, raw)
 	if lookup.user != nil {
-		beginAccessTokenAudit(c, lookup.user, lookup.ref)
+		beginAccessTokenAudit(c, lookup.user, "access_token", lookup.ref)
 	}
 	if lookup.err != nil {
 		if errors.Is(lookup.err, model.ErrAccessTokenExpired) {
@@ -283,10 +312,66 @@ func requestAccessTokenLookup(c *gin.Context) *accessTokenLookup {
 	return lookup
 }
 
-// enforceAccessTokenRoute applies the route's access token rule (fail closed:
-// scoped tokens cannot call undeclared routes). With abort set it writes the
-// 403 response and records the reason in the access audit.
-func enforceAccessTokenRoute(c *gin.Context, lookup *accessTokenLookup, abort bool) bool {
+// adminM2MLookup is the per-request result of verifying a Logto admin M2M
+// token and resolving the user it acts for.
+type adminM2MLookup struct {
+	raw   string
+	grant service.AdminM2MGrant
+	user  *model.UserBase
+	err   error
+}
+
+// lookupAdminM2M returns nil when raw is not a Logto admin M2M token. It
+// verifies raw and resolves the actor once per request. The actor is the user
+// whose OIDC subject equals X-IFLink-Actor-Subject.
+func lookupAdminM2M(c *gin.Context, raw string) *adminM2MLookup {
+	if cached := requestAdminM2MLookup(c); cached != nil && cached.raw == raw {
+		return cached
+	}
+	grant, candidate, err := service.ParseAdminM2MToken(c.Request.Context(), raw)
+	if !candidate {
+		return nil
+	}
+	lookup := &adminM2MLookup{raw: raw, grant: grant, err: err}
+	c.Set(adminM2MLookupContextKey, lookup)
+	if err != nil {
+		return lookup
+	}
+	common.SetContextKey(c, constant.ContextKeyAdminM2MClientID, grant.ClientID)
+	if requestID := c.GetHeader("X-Request-Id"); requestID != "" && len(requestID) <= 64 {
+		common.SetContextKey(c, constant.ContextKeyAdminM2MRequestID, requestID)
+	}
+	subject := c.GetHeader(adminM2MActorSubjectHeader)
+	if subject == "" || utf8.RuneCountInString(subject) > 256 {
+		lookup.err = service.ErrAdminM2MActorRequired
+		return lookup
+	}
+	userID, err := model.GetUserIdByOidcId(subject)
+	switch {
+	case errors.Is(err, model.ErrOidcIdAmbiguous):
+		common.SysError(common.LogText("admin M2M actor subject is linked to more than one user (client_id=%s)", grant.ClientID))
+		lookup.err = service.ErrAdminM2MActorNotLinked
+	case errors.Is(err, model.ErrOidcIdNotFound):
+		lookup.err = service.ErrAdminM2MActorNotLinked
+	case err != nil:
+		lookup.err = err
+	default:
+		lookup.user, lookup.err = model.GetUserCache(userID)
+	}
+	return lookup
+}
+
+func requestAdminM2MLookup(c *gin.Context) *adminM2MLookup {
+	value, _ := c.Get(adminM2MLookupContextKey)
+	lookup, _ := value.(*adminM2MLookup)
+	return lookup
+}
+
+// enforceAccessTokenRoute applies the route's access token rule to a token
+// granting scopes (fail closed: scoped tokens cannot call undeclared routes).
+// Legacy tokens pass every route that does not require a session. With abort
+// set it writes the 403 response and records the reason in the access audit.
+func enforceAccessTokenRoute(c *gin.Context, legacy bool, scopes []string, abort bool) bool {
 	key := c.Request.Method + " " + c.FullPath()
 	rule, declared := AccessTokenRouteRule(key)
 	code, reason := "", ""
@@ -294,12 +379,12 @@ func enforceAccessTokenRoute(c *gin.Context, lookup *accessTokenLookup, abort bo
 	switch {
 	case declared && rule.kind == accessTokenRuleSession:
 		code, reason, message = "AUTH_SESSION_REQUIRED", "session_required", common.NewMessage(accessTokenSessionRequiredMsg)
-	case lookup.legacy:
+	case legacy:
 		return true
 	case !declared:
 		common.SysError(common.LogText("access token route is not declared: %s", key))
 		code, reason, message = "ACCESS_TOKEN_ROUTE_UNDECLARED", "route_undeclared", common.NewMessage("Unauthorized, insufficient privileges")
-	case rule.kind == accessTokenRuleAny, service.AccessTokenScopeGranted(lookup.token.GetScopes(), rule.scope):
+	case rule.kind == accessTokenRuleAny, service.AccessTokenScopeGranted(scopes, rule.scope):
 		return true
 	default:
 		code, reason, message = "ACCESS_TOKEN_SCOPE_DENIED", "scope_denied", common.NewMessage("The access token lacks the required permission: {{scope}}", map[string]any{"scope": rule.scope})
@@ -383,6 +468,19 @@ func abortWithWebMessage(c *gin.Context, status int, code string, message *commo
 }
 
 func writeDashboardAuthError(c *gin.Context, err error) {
+	if errors.Is(err, service.ErrAdminM2MTokenInvalid) {
+		common.SysLog(common.LogText("admin M2M token rejected: %s", err.Error()))
+		abortWithWebMessage(c, http.StatusUnauthorized, "INVALID_ADMIN_TOKEN", common.NewMessage("Unauthorized, invalid access token"))
+		return
+	}
+	if errors.Is(err, service.ErrAdminM2MActorRequired) {
+		abortWithWebMessage(c, http.StatusBadRequest, "ACTOR_REQUIRED", common.NewMessage("Invalid parameters"))
+		return
+	}
+	if errors.Is(err, service.ErrAdminM2MActorNotLinked) {
+		abortWithWebMessage(c, http.StatusForbidden, "ACTOR_NOT_LINKED", common.NewMessage("Unauthorized, insufficient privileges"))
+		return
+	}
 	if errors.Is(err, model.ErrAccessTokenExpired) {
 		abortWithWebMessage(c, http.StatusUnauthorized, "ACCESS_TOKEN_EXPIRED", common.NewMessage("Unauthorized, the access token has expired"))
 		return
@@ -431,6 +529,13 @@ func TokenOrUserAuth() func(c *gin.Context) {
 		if ok {
 			identity, internal, err := service.ParseDashboardAccessToken(raw)
 			if !internal {
+				// Admin M2M tokens are bound by the dashboard route rules,
+				// which this middleware does not apply, and are never relay
+				// API keys.
+				if service.IsAdminM2MToken(raw) {
+					abortWithWebMessage(c, http.StatusForbidden, "AUTH_SESSION_REQUIRED", common.NewMessage(accessTokenSessionRequiredMsg))
+					return
+				}
 				TokenAuth()(c)
 				return
 			}

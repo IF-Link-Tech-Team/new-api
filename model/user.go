@@ -1181,6 +1181,25 @@ func IsOidcIdAlreadyTaken(oidcId string) bool {
 	return DB.Where("oidc_id = ?", oidcId).Find(&User{}).RowsAffected == 1
 }
 
+// GetUserIdByOidcId returns the only live user linked to an OIDC subject.
+func GetUserIdByOidcId(oidcId string) (int, error) {
+	if oidcId == "" {
+		return 0, ErrOidcIdNotFound
+	}
+	var ids []int
+	if err := DB.Model(&User{}).Where("oidc_id = ?", oidcId).Limit(2).Pluck("id", &ids).Error; err != nil {
+		return 0, err
+	}
+	switch len(ids) {
+	case 0:
+		return 0, ErrOidcIdNotFound
+	case 1:
+		return ids[0], nil
+	default:
+		return 0, ErrOidcIdAmbiguous
+	}
+}
+
 func IsTelegramIdAlreadyTaken(telegramId string) bool {
 	return DB.Unscoped().Where("telegram_id = ?", telegramId).Find(&User{}).RowsAffected == 1
 }

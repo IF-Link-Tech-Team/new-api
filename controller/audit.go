@@ -127,15 +127,8 @@ func auditOperatorInfo(c *gin.Context) *model.AuditAdminInfo {
 		AdminID:       c.GetInt("id"),
 		AdminUsername: c.GetString("username"),
 		AdminRole:     c.GetInt("role"),
-		AuthMethod:    auditAuthMethod(c),
+		AuthMethod:    model.AuditAuthMethod(c),
 	}
-}
-
-func auditAuthMethod(c *gin.Context) string {
-	if c.GetBool("use_access_token") {
-		return "access_token"
-	}
-	return "session"
 }
 
 // markAuditLogged 标记当前请求已在 handler 内手动记录审计日志，

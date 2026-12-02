@@ -1,13 +1,20 @@
 package middleware
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/hmac"
+	"crypto/rand"
+	"crypto/rsa"
 	"crypto/sha256"
+	"encoding/base64"
 	"errors"
 	"fmt"
+	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -584,4 +591,255 @@ func TestApplyWebSocketSubprotocolAuthorizationReadsRepeatedHeaders(t *testing.T
 
 	assert.True(t, applyWebSocketSubprotocolAuthorization(header))
 	assert.Equal(t, "Bearer sk-later-field", header.Get("Authorization"))
+}
+
+const adminM2MTestResource = "https://token.example.test/admin-api"
+
+// adminM2MTestIssuer stands in for Logto: it serves /oidc/jwks and signs
+// admin M2M access tokens with the keys listed there.
+type adminM2MTestIssuer struct {
+	server      *httptest.Server
+	rsaKey      *rsa.PrivateKey
+	ecKey       *ecdsa.PrivateKey
+	jwksFetches atomic.Int32
+}
+
+func newAdminM2MTestIssuer(t *testing.T) *adminM2MTestIssuer {
+	t.Helper()
+	rsaKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+	ecKey, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
+	require.NoError(t, err)
+	ecPublic, err := ecKey.PublicKey.ECDH()
+	require.NoError(t, err)
+	point := ecPublic.Bytes() // 0x04 || X || Y
+	encode := base64.RawURLEncoding.EncodeToString
+	jwks, err := common.Marshal(map[string]any{"keys": []map[string]any{
+		{"kty": "RSA", "kid": "rsa", "alg": "RS256", "use": "sig", "n": encode(rsaKey.N.Bytes()), "e": encode(big.NewInt(int64(rsaKey.E)).Bytes())},
+		{"kty": "EC", "kid": "ec", "alg": "ES384", "use": "sig", "crv": "P-384", "x": encode(point[1:49]), "y": encode(point[49:])},
+	}})
+	require.NoError(t, err)
+	issuer := &adminM2MTestIssuer{rsaKey: rsaKey, ecKey: ecKey}
+	issuer.server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/oidc/jwks" {
+			http.NotFound(w, r)
+			return
+		}
+		issuer.jwksFetches.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(jwks)
+	}))
+	t.Cleanup(issuer.server.Close)
+	return issuer
+}
+
+// token signs RS256 claims of a valid platform token after edit changes them.
+func (issuer *adminM2MTestIssuer) token(t *testing.T, edit func(jwt.MapClaims)) string {
+	t.Helper()
+	return issuer.sign(t, jwt.SigningMethodRS256, "rsa", issuer.rsaKey, edit)
+}
+
+func (issuer *adminM2MTestIssuer) sign(t *testing.T, method jwt.SigningMethod, kid string, key any, edit func(jwt.MapClaims)) string {
+	t.Helper()
+	now := time.Now()
+	claims := jwt.MapClaims{
+		"iss": issuer.server.URL + "/oidc", "aud": adminM2MTestResource, "sub": "platform-client",
+		"client_id": "platform-client", "scope": "user:read user:write channel:read channel:operate",
+		"iat": now.Unix(), "exp": now.Add(time.Hour).Unix(), "jti": common.NewRequestId(),
+	}
+	if edit != nil {
+		edit(claims)
+	}
+	token := jwt.NewWithClaims(method, claims)
+	if kid != "" {
+		token.Header["kid"] = kid
+	}
+	signed, err := token.SignedString(key)
+	require.NoError(t, err)
+	return signed
+}
+
+func setupAdminM2MTest(t *testing.T) *adminM2MTestIssuer {
+	t.Helper()
+	setupDashboardAuthMiddlewareTest(t)
+	gin.SetMode(gin.TestMode)
+	wasMaster := common.IsMasterNode
+	common.IsMasterNode = true
+	t.Cleanup(func() { common.IsMasterNode = wasMaster })
+	require.NoError(t, model.DB.AutoMigrate(&model.CasbinRule{}, &model.AuthzRole{}))
+	require.NoError(t, authz.Init(model.DB))
+	issuer := newAdminM2MTestIssuer(t)
+	require.NoError(t, service.ConfigureAdminM2M(service.AdminM2MConfig{
+		Endpoint: issuer.server.URL, Resource: adminM2MTestResource, ClientIDs: []string{"console-client", "platform-client"},
+	}, issuer.server.Client()))
+	t.Cleanup(func() { require.NoError(t, service.ConfigureAdminM2M(service.AdminM2MConfig{}, nil)) })
+	return issuer
+}
+
+func createMiddlewareOidcUser(t *testing.T, username, subject string, role int) *model.User {
+	t.Helper()
+	user := &model.User{
+		Username: username, Password: "password-placeholder", Role: role, Status: common.UserStatusEnabled,
+		Group: "default", OidcId: subject, AuthVersion: 1, AffCode: "middleware-aff-" + username,
+	}
+	require.NoError(t, model.DB.Create(user).Error)
+	return user
+}
+
+func adminM2MRequest(router *gin.Engine, method, path, token, actor string) *httptest.ResponseRecorder {
+	request := httptest.NewRequest(method, path, nil)
+	request.Header.Set("Authorization", "Bearer "+token)
+	if actor != "" {
+		request.Header.Set("X-IFLink-Actor-Subject", actor)
+	}
+	request.Header.Set("X-Request-Id", "11111111-2222-4333-8444-555555555555")
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, request)
+	return response
+}
+
+func TestAdminM2MTokenActsForLinkedUser(t *testing.T) {
+	issuer := setupAdminM2MTest(t)
+	admin := createMiddlewareOidcUser(t, "m2m-admin", "logto-admin", common.RoleAdminUser)
+	createMiddlewareOidcUser(t, "m2m-member", "logto-member", common.RoleCommonUser)
+	disabled := createMiddlewareOidcUser(t, "m2m-disabled", "logto-disabled", common.RoleAdminUser)
+	require.NoError(t, model.DB.Model(disabled).Update("status", common.UserStatusDisabled).Error)
+	createMiddlewareOidcUser(t, "m2m-twin-a", "logto-twin", common.RoleAdminUser)
+	createMiddlewareOidcUser(t, "m2m-twin-b", "logto-twin", common.RoleAdminUser)
+	DeclareAccessTokenPermissionRoute(http.MethodGet, "/api/channel/", authz.ChannelRead)
+	DeclareAccessTokenPermissionRoute(http.MethodPost, "/api/channel/:id/status", authz.ChannelOperate)
+
+	identity := func(c *gin.Context) {
+		_, session := GetSessionAuthIdentity(c)
+		_, stepUp := GetStepUpIdentity(c)
+		c.JSON(http.StatusOK, gin.H{"success": true, "id": c.GetInt("id"), "session": session, "step_up": stepUp})
+	}
+	router := gin.New()
+	router.Use(AccessTokenAudit())
+	router.GET("/api/user/", AdminAuth(), identity)
+	router.GET("/api/undeclared", AdminAuth(), identity)
+	router.GET("/api/user/access_tokens", UserAuth(), identity)
+	router.GET("/api/channel/", AdminAuth(), RequirePermission(authz.ChannelRead), identity)
+	router.POST("/api/channel/:id/status", AdminAuth(), RequirePermission(authz.ChannelOperate), identity)
+	router.POST("/api/user/manage", AdminAuth(), func(c *gin.Context) {
+		if RequireSecurityProof(c, service.VerificationOperation{Scope: service.VerificationScopeAdminUserManage}) != nil {
+			c.Status(http.StatusNoContent)
+		}
+	})
+	router.GET("/api/token-or-user", TokenOrUserAuth(), identity)
+	router.GET("/api/status", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+
+	otherRSA, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+	valid := issuer.token(t, nil)
+	readOnly := issuer.token(t, func(claims jwt.MapClaims) { claims["scope"] = "user:read channel:read" })
+	for _, test := range []struct {
+		name, method, path, token, actor, code string
+		status                                 int
+	}{
+		{name: "linked admin reads users", method: http.MethodGet, path: "/api/user/", token: valid, actor: "logto-admin", status: http.StatusOK},
+		{name: "ES384 token", method: http.MethodGet, path: "/api/user/", token: issuer.sign(t, jwt.SigningMethodES384, "ec", issuer.ecKey, nil), actor: "logto-admin", status: http.StatusOK},
+		{name: "expiry within the leeway", method: http.MethodGet, path: "/api/user/", token: issuer.token(t, func(claims jwt.MapClaims) {
+			claims["iat"], claims["exp"] = time.Now().Add(-time.Hour).Unix(), time.Now().Add(-30*time.Second).Unix()
+		}), actor: "logto-admin", status: http.StatusOK},
+		{name: "expired beyond the leeway", method: http.MethodGet, path: "/api/user/", token: issuer.token(t, func(claims jwt.MapClaims) {
+			claims["iat"], claims["exp"] = time.Now().Add(-time.Hour).Unix(), time.Now().Add(-2*time.Minute).Unix()
+		}), actor: "logto-admin", status: http.StatusUnauthorized, code: "INVALID_ADMIN_TOKEN"},
+		{name: "issued in the future", method: http.MethodGet, path: "/api/user/", token: issuer.token(t, func(claims jwt.MapClaims) { claims["iat"] = time.Now().Add(5 * time.Minute).Unix() }), actor: "logto-admin", status: http.StatusUnauthorized, code: "INVALID_ADMIN_TOKEN"},
+		{name: "wrong audience", method: http.MethodGet, path: "/api/user/", token: issuer.token(t, func(claims jwt.MapClaims) { claims["aud"] = "https://accounts.example.test/api" }), actor: "logto-admin", status: http.StatusUnauthorized, code: "INVALID_ADMIN_TOKEN"},
+		{name: "client not allowlisted", method: http.MethodGet, path: "/api/user/", token: issuer.token(t, func(claims jwt.MapClaims) { claims["client_id"] = "intruder-client" }), actor: "logto-admin", status: http.StatusUnauthorized, code: "INVALID_ADMIN_TOKEN"},
+		{name: "symmetric algorithm", method: http.MethodGet, path: "/api/user/", token: issuer.sign(t, jwt.SigningMethodHS256, "", []byte("guessable-secret"), nil), actor: "logto-admin", status: http.StatusUnauthorized, code: "INVALID_ADMIN_TOKEN"},
+		{name: "key outside the JWKS", method: http.MethodGet, path: "/api/user/", token: issuer.sign(t, jwt.SigningMethodRS256, "rsa", otherRSA, nil), actor: "logto-admin", status: http.StatusUnauthorized, code: "INVALID_ADMIN_TOKEN"},
+		{name: "missing scope on a declared route", method: http.MethodGet, path: "/api/user/", token: issuer.token(t, func(claims jwt.MapClaims) { claims["scope"] = "log:read" }), actor: "logto-admin", status: http.StatusForbidden, code: "ACCESS_TOKEN_SCOPE_DENIED"},
+		{name: "undeclared route", method: http.MethodGet, path: "/api/undeclared", token: valid, actor: "logto-admin", status: http.StatusForbidden, code: "ACCESS_TOKEN_ROUTE_UNDECLARED"},
+		{name: "access token management needs a session", method: http.MethodGet, path: "/api/user/access_tokens", token: valid, actor: "logto-admin", status: http.StatusForbidden, code: "AUTH_SESSION_REQUIRED"},
+		{name: "step-up action fails closed", method: http.MethodPost, path: "/api/user/manage", token: valid, actor: "logto-admin", status: http.StatusForbidden, code: "SECURITY_PROOF_INVALID"},
+		{name: "permission route with its scope", method: http.MethodGet, path: "/api/channel/", token: valid, actor: "logto-admin", status: http.StatusOK},
+		{name: "read scopes cannot change channel status", method: http.MethodPost, path: "/api/channel/7/status", token: readOnly, actor: "logto-admin", status: http.StatusForbidden, code: "ACCESS_TOKEN_SCOPE_DENIED"},
+		{name: "missing actor", method: http.MethodGet, path: "/api/user/", token: valid, status: http.StatusBadRequest, code: "ACTOR_REQUIRED"},
+		{name: "oversized actor", method: http.MethodGet, path: "/api/user/", token: valid, actor: strings.Repeat("s", 257), status: http.StatusBadRequest, code: "ACTOR_REQUIRED"},
+		{name: "actor not linked", method: http.MethodGet, path: "/api/user/", token: valid, actor: "logto-stranger", status: http.StatusForbidden, code: "ACTOR_NOT_LINKED"},
+		{name: "actor linked to two users", method: http.MethodGet, path: "/api/user/", token: valid, actor: "logto-twin", status: http.StatusForbidden, code: "ACTOR_NOT_LINKED"},
+		{name: "actor below the minimum role", method: http.MethodGet, path: "/api/user/", token: valid, actor: "logto-member", status: http.StatusForbidden, code: "AUTH_INSUFFICIENT_PRIVILEGE"},
+		{name: "disabled actor", method: http.MethodGet, path: "/api/user/", token: valid, actor: "logto-disabled", status: http.StatusUnauthorized, code: "AUTH_USER_DISABLED"},
+		{name: "not accepted where route rules do not apply", method: http.MethodGet, path: "/api/token-or-user", token: valid, actor: "logto-admin", status: http.StatusForbidden, code: "AUTH_SESSION_REQUIRED"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			response := adminM2MRequest(router, test.method, test.path, test.token, test.actor)
+			assert.Equal(t, test.status, response.Code, response.Body.String())
+			if test.code != "" {
+				assert.Contains(t, response.Body.String(), `"code":"`+test.code+`"`)
+				return
+			}
+			assert.JSONEq(t, fmt.Sprintf(`{"success":true,"id":%d,"session":false,"step_up":false}`, admin.Id), response.Body.String(), "the actor is the request user, without a session or step-up identity")
+		})
+	}
+
+	// Every request is audited for the actor and marked with the M2M client.
+	require.Equal(t, http.StatusOK, adminM2MRequest(router, http.MethodGet, "/api/user/", valid, "logto-admin").Code)
+	var access model.AuditLog
+	require.NoError(t, model.LOG_DB.Where("category = ?", model.AuditCategoryAccessToken).Order("id desc").First(&access).Error)
+	assert.Equal(t, admin.Id, access.UserId)
+	assert.Equal(t, model.AuditAuthMethodAdminM2M, access.AuthMethod)
+	assert.Empty(t, access.TokenRef)
+	rootInfo, err := common.Marshal(access.Other.RootInfo)
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"m2m_client_id":"platform-client","m2m_request_id":"11111111-2222-4333-8444-555555555555"}`, string(rootInfo))
+
+	// Admin writes keep the operation audit, attributed to the actor.
+	require.Equal(t, http.StatusOK, adminM2MRequest(router, http.MethodPost, "/api/channel/7/status", valid, "logto-admin").Code)
+	var operation model.AuditLog
+	require.NoError(t, model.LOG_DB.Where("category = ?", model.AuditCategoryOperation).Order("id desc").First(&operation).Error)
+	assert.Equal(t, admin.Id, operation.UserId)
+	assert.Equal(t, model.AuditAuthMethodAdminM2M, operation.AuthMethod)
+	require.NotNil(t, operation.Other.AdminInfo)
+	assert.Equal(t, model.AuditAuthMethodAdminM2M, operation.Other.AdminInfo.AuthMethod)
+	assert.Contains(t, operation.Other.RootInfo, "m2m_client_id")
+
+	// A token signed with an unknown key makes the server refetch the JWKS, but
+	// only once route authentication runs: public routes never verify it.
+	forged := issuer.sign(t, jwt.SigningMethodRS256, "rotated", otherRSA, nil)
+	var auditsBefore, auditsAfter int64
+	require.NoError(t, model.LOG_DB.Model(&model.AuditLog{}).Count(&auditsBefore).Error)
+	fetches := issuer.jwksFetches.Load()
+	assert.Equal(t, http.StatusNoContent, adminM2MRequest(router, http.MethodGet, "/api/status", forged, "logto-admin").Code)
+	assert.Equal(t, http.StatusNoContent, adminM2MRequest(router, http.MethodGet, "/api/status", valid, "logto-admin").Code)
+	assert.Equal(t, fetches, issuer.jwksFetches.Load())
+	require.NoError(t, model.LOG_DB.Model(&model.AuditLog{}).Count(&auditsAfter).Error)
+	assert.Equal(t, auditsBefore, auditsAfter)
+	assert.Equal(t, http.StatusUnauthorized, adminM2MRequest(router, http.MethodGet, "/api/user/", forged, "logto-admin").Code)
+	assert.Equal(t, fetches+1, issuer.jwksFetches.Load())
+
+	// Revoking the actor's Casbin permission rejects a token that still carries the scope.
+	require.NoError(t, authz.SetUserPermissions(admin.Id, authz.PermissionsMap{authz.ResourceChannel: {authz.ActionRead: false}}))
+	response := adminM2MRequest(router, http.MethodGet, "/api/channel/", valid, "logto-admin")
+	assert.Equal(t, http.StatusForbidden, response.Code)
+	assert.NotContains(t, response.Body.String(), "ACCESS_TOKEN_SCOPE_DENIED")
+}
+
+func TestAdminM2MDisabledUnlessFullyConfigured(t *testing.T) {
+	issuer := setupAdminM2MTest(t)
+	createMiddlewareOidcUser(t, "m2m-env-admin", "logto-env-admin", common.RoleAdminUser)
+	router := gin.New()
+	router.Use(AccessTokenAudit())
+	router.GET("/api/user/", AdminAuth(), func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	token := issuer.token(t, nil)
+
+	t.Setenv("LOGTO_ENDPOINT", issuer.server.URL)
+	t.Setenv("ADMIN_API_RESOURCE", "")
+	t.Setenv("ADMIN_M2M_ALLOWED_CLIENT_IDS", " console-client , platform-client ")
+	require.NoError(t, service.InitAdminM2M())
+	response := adminM2MRequest(router, http.MethodGet, "/api/user/", token, "logto-env-admin")
+	assert.Equal(t, http.StatusUnauthorized, response.Code)
+	assert.Contains(t, response.Body.String(), `"code":"AUTH_UNAUTHORIZED"`, "a disabled kind leaves the token an unknown credential")
+	var audits int64
+	require.NoError(t, model.LOG_DB.Model(&model.AuditLog{}).Count(&audits).Error)
+	assert.Zero(t, audits)
+
+	t.Setenv("ADMIN_API_RESOURCE", adminM2MTestResource)
+	require.NoError(t, service.InitAdminM2M())
+	assert.Equal(t, http.StatusNoContent, adminM2MRequest(router, http.MethodGet, "/api/user/", token, "logto-env-admin").Code)
+
+	t.Setenv("LOGTO_ENDPOINT", "http://logto.example.test")
+	assert.Error(t, service.InitAdminM2M(), "a plaintext JWKS endpoint off loopback is refused")
 }

@@ -9,6 +9,7 @@ import (
 
 	"github.com/ClickHouse/clickhouse-go/v2"
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/constant"
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -19,6 +20,10 @@ const (
 	AuditCategorySecurity    = "security"
 	AuditCategoryOperation   = "operation"
 	AuditCategoryAccessToken = "access_token"
+
+	// AuditAuthMethodAdminM2M marks requests a Logto M2M client made on behalf
+	// of the recorded user.
+	AuditAuthMethodAdminM2M = "logto_m2m"
 )
 
 // AuditLog is retained independently of usage logs and their cleanup/TTL policy.
@@ -84,9 +89,15 @@ func RecordAuditLog(c *gin.Context, entry AuditLog) {
 			entry.Status = c.Writer.Status()
 		}
 		if entry.AuthMethod == "" {
-			entry.AuthMethod = "session"
-			if c.GetBool("use_access_token") {
-				entry.AuthMethod = "access_token"
+			entry.AuthMethod = AuditAuthMethod(c)
+		}
+		if clientID := common.GetContextKeyString(c, constant.ContextKeyAdminM2MClientID); clientID != "" {
+			if entry.Other.RootInfo == nil {
+				entry.Other.RootInfo = AuditFields{}
+			}
+			entry.Other.RootInfo["m2m_client_id"] = clientID
+			if requestID := common.GetContextKeyString(c, constant.ContextKeyAdminM2MRequestID); requestID != "" {
+				entry.Other.RootInfo["m2m_request_id"] = requestID
 			}
 		}
 	}
@@ -134,6 +145,18 @@ func RecordAuditLog(c *gin.Context, entry AuditLog) {
 	if err := LOG_DB.Table("audit_logs").Create(row).Error; err != nil {
 		logger.LogError(ctx, common.LogText("audit log write failed (request_id=%s): %v", entry.RequestId, err))
 	}
+}
+
+// AuditAuthMethod names how the current request authenticated: session,
+// access_token, or logto_m2m for a Logto M2M client acting for the user.
+func AuditAuthMethod(c *gin.Context) string {
+	if common.GetContextKeyString(c, constant.ContextKeyAdminM2MClientID) != "" {
+		return AuditAuthMethodAdminM2M
+	}
+	if c.GetBool("use_access_token") {
+		return "access_token"
+	}
+	return "session"
 }
 
 func GetAuditLogs(filter AuditLogFilter, start, limit, viewerRole int) ([]*AuditLog, int64, error) {

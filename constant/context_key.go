@@ -95,4 +95,10 @@ const (
 	ContextKeyTokenAuditParams ContextKey = "token_audit_params"
 	// ContextKeyTokenAuditSucceeded disambiguates token responses that exceed the audit buffer.
 	ContextKeyTokenAuditSucceeded ContextKey = "token_audit_succeeded"
+
+	// ContextKeyAdminM2MClientID holds the Logto client of a verified admin
+	// M2M token; audit entries written for the request record it.
+	ContextKeyAdminM2MClientID ContextKey = "admin_m2m_client_id"
+	// ContextKeyAdminM2MRequestID holds the caller's X-Request-Id for admin M2M requests.
+	ContextKeyAdminM2MRequestID ContextKey = "admin_m2m_request_id"
 )

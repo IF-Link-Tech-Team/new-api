@@ -164,7 +164,7 @@ func finishAdminAudit(c *gin.Context, writer *auditResponseWriter) {
 		AdminID:       operatorId,
 		AdminUsername: operatorName,
 		AdminRole:     operatorRole,
-		AuthMethod:    auditAuthMethod(c),
+		AuthMethod:    model.AuditAuthMethod(c),
 	}
 	auditInfo := &model.AuditRequestInfo{
 		Method:  method,
@@ -176,13 +176,6 @@ func finishAdminAudit(c *gin.Context, writer *auditResponseWriter) {
 	}
 
 	model.RecordOperationAuditLog(operatorId, operatorRole, content, ip, action, opParams, adminInfo, auditInfo, c)
-}
-
-func auditAuthMethod(c *gin.Context) string {
-	if c.GetBool("use_access_token") {
-		return "access_token"
-	}
-	return "session"
 }
 
 // auditResponseSuccess 依据 HTTP 状态码与响应体推断操作是否成功。
@@ -267,9 +260,12 @@ func AccessTokenAudit() gin.HandlerFunc {
 		raw, present := authorizationToken(c.GetHeader("Authorization"))
 		if present {
 			_, internal, _ := service.ParseDashboardAccessToken(raw)
-			if !internal {
+			// Admin M2M tokens are verified and audited by route authentication,
+			// after rate limiting, so anonymous requests cannot make the server
+			// fetch Logto signing keys here.
+			if !internal && !service.IsAdminM2MToken(raw) {
 				if lookup := lookupAccessToken(c, raw); lookup.user != nil {
-					beginAccessTokenAudit(c, lookup.user, lookup.ref)
+					beginAccessTokenAudit(c, lookup.user, "access_token", lookup.ref)
 					defer finishAccessTokenAudit(c)
 				}
 			}
@@ -278,14 +274,17 @@ func AccessTokenAudit() gin.HandlerFunc {
 	}
 }
 
-func beginAccessTokenAudit(c *gin.Context, user *model.UserBase, tokenRef string) {
+// beginAccessTokenAudit records a request a token makes for user: a PAT
+// (authMethod access_token, tokenRef its fingerprint) or an admin M2M token
+// (authMethod logto_m2m, no tokenRef; the client is recorded in root_info).
+func beginAccessTokenAudit(c *gin.Context, user *model.UserBase, authMethod string, tokenRef string) {
 	if _, exists := c.Get(accessTokenAuditContextKey); exists {
 		return
 	}
 	writer := &auditResponseWriter{ResponseWriter: c.Writer, body: bytes.NewBuffer(nil), maxSize: 64 * 1024}
 	c.Writer = writer
 	c.Set(accessTokenAuditContextKey, &accessTokenRequestAudit{
-		entry:  model.AuditLog{UserId: user.Id, Username: user.Username, ActorRole: user.Role, Category: model.AuditCategoryAccessToken, AuthMethod: "access_token", TokenRef: tokenRef, CreatedAt: common.GetTimestamp(), EventId: common.NewRequestId()},
+		entry:  model.AuditLog{UserId: user.Id, Username: user.Username, ActorRole: user.Role, Category: model.AuditCategoryAccessToken, AuthMethod: authMethod, TokenRef: tokenRef, CreatedAt: common.GetTimestamp(), EventId: common.NewRequestId()},
 		writer: writer,
 	})
 }
