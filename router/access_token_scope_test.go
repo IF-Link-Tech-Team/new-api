@@ -34,7 +34,7 @@ var accessTokenExemptRoutes = []string{
 	"GET /api/ratio_config",
 	"GET /api/user/groups",
 	"GET /api/subscription/public/catalog",
- "GET /api/subscription/public/models",
+	"GET /api/subscription/public/models",
 
 	// Anonymous account entry points.
 	"GET /api/verification",
@@ -74,6 +74,9 @@ var accessTokenExemptRoutes = []string{
 	"POST /api/pay/callback",
 	"POST /api/subscription/alipay/notify",
 	"GET /api/subscription/alipay/return",
+
+	// Machine-to-machine (Logto M2M), never a dashboard session.
+	"GET /api/profile-stats",
 
 	// API key authentication (TokenAuthReadOnly).
 	"GET /api/usage/token/",
