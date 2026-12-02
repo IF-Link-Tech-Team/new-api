@@ -104,6 +104,24 @@ func GetTopUpInfo(c *gin.Context) {
 	}
 
 	enableIFLinkPay := isIFLinkPayTopUpEnabled()
+	if enableIFLinkPay {
+		hasIFLinkPay := false
+		for _, method := range payMethods {
+			if method["type"] == model.PaymentMethodIFLinkPay {
+				hasIFLinkPay = true
+				break
+			}
+		}
+
+		if !hasIFLinkPay {
+			payMethods = append(payMethods, map[string]string{
+				"name":      "IFLink Pay",
+				"type":      model.PaymentMethodIFLinkPay,
+				"color":     "#0EA5E9",
+				"min_topup": "1",
+			})
+		}
+	}
 
 	data := gin.H{
 		"enable_online_topup":              isEpayTopUpEnabled(),

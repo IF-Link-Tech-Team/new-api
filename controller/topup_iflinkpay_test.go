@@ -92,6 +92,59 @@ func TestIFLinkPayLegacyConfigurationCannotEnableOrAdvertisePayment(t *testing.T
 	assert.Len(t, operation_setting.PayMethods, 3, "discovery must not rewrite stored configuration")
 }
 
+func TestIFLinkPayVerifiedConfigurationAdvertisesWalletPayment(t *testing.T) {
+	settings := operation_setting.GetPaymentSetting()
+	previousSettings, previousMethods := *settings, operation_setting.PayMethods
+	t.Cleanup(func() {
+		*settings = previousSettings
+		operation_setting.PayMethods = previousMethods
+	})
+	settings.ComplianceConfirmed = true
+	settings.ComplianceTermsVersion = operation_setting.CurrentComplianceTermsVersion
+	settings.IFLinkPaySecret = "link-signing-secret"
+	settings.IFLinkPayBaseURL = "https://payments.example.invalid"
+	operation_setting.PayMethods = []map[string]string{
+		{"name": "legacy IFLinkPay", "type": "iflinkpay"},
+		{"name": "unrelated method", "type": "unrelated-method"},
+	}
+	t.Setenv("IFLINK_PAY_V2_ENABLED", "true")
+	t.Setenv("IFLINK_PAY_CLIENT_ID", "iflink")
+	t.Setenv("IFLINK_PAY_QUERY_KEY_ID", "query-key")
+	t.Setenv("IFLINK_PAY_QUERY_SECRET", "query-secret")
+
+	require.True(t, isIFLinkPayTopUpEnabled())
+
+	recorder := httptest.NewRecorder()
+	context, _ := gin.CreateTestContext(recorder)
+	context.Request = httptest.NewRequest(http.MethodGet, "/api/user/topup/info", nil)
+	GetTopUpInfo(context)
+
+	var result struct {
+		Success bool `json:"success"`
+		Data    struct {
+			Enabled    bool                `json:"enable_iflinkpay_topup"`
+			PayMethods []map[string]string `json:"pay_methods"`
+		} `json:"data"`
+	}
+	require.Equal(t, http.StatusOK, recorder.Code)
+	require.NoError(t, common.Unmarshal(recorder.Body.Bytes(), &result))
+	require.True(t, result.Success)
+	assert.True(t, result.Data.Enabled)
+
+	var advertised, unrelated bool
+	for _, method := range result.Data.PayMethods {
+		if strings.EqualFold(strings.TrimSpace(method["type"]), model.PaymentMethodIFLinkPay) {
+			advertised = true
+			assert.Equal(t, "IFLink Pay", method["name"])
+			assert.Equal(t, "1", method["min_topup"])
+		}
+		unrelated = unrelated || method["type"] == "unrelated-method"
+	}
+	assert.True(t, advertised, "verified IFLinkPay must be advertised to the wallet page")
+	assert.True(t, unrelated, "advertising IFLinkPay must not drop unrelated methods")
+	assert.Len(t, operation_setting.PayMethods, 2, "discovery must not rewrite stored configuration")
+}
+
 func TestIFLinkPayVerifiedSubscriptionCompletionRemainsIdempotent(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	oldDB, oldLogDB := model.DB, model.LOG_DB
