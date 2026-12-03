@@ -429,7 +429,7 @@ For commercial licensing, please contact support@quantumnous.com
  *   - `simple-large`: keeps intentionally neutral, high-contrast surfaces. */
 [data-theme-preset]:not([data-theme-preset='default']):not(
   [data-theme-preset='anthropic']
-):not([data-theme-preset='simple-large']) {
+):not([data-theme-preset='simple-large']):not([data-theme-preset='iflink']) {
   --card: color-mix(in oklch, var(--primary) 3%, var(--background));
   --popover: color-mix(in oklch, var(--primary) 5%, var(--background));
   --muted: color-mix(in oklch, var(--primary) 7%, var(--background));
@@ -454,7 +454,7 @@ For commercial licensing, please contact support@quantumnous.com
 .dark
   [data-theme-preset]:not([data-theme-preset='default']):not(
     [data-theme-preset='anthropic']
-  ):not([data-theme-preset='simple-large']) {
+  ):not([data-theme-preset='simple-large']):not([data-theme-preset='iflink']) {
   --card: color-mix(in oklch, var(--primary) 8%, var(--background));
   --popover: color-mix(in oklch, var(--primary) 12%, var(--background));
   --muted: color-mix(in oklch, var(--primary) 12%, var(--background));
@@ -741,4 +741,114 @@ For commercial licensing, please contact support@quantumnous.com
     margin-inline: auto;
     width: 100%;
   }
+}
+
+/* ── IF.Link ──────────────────────────────────────────────────────────── */
+/*
+ * The pen design language (#242021 ink, #F5F5F5 paper, #B1FA63 green).
+ * Neutral, flat surfaces — cards sit *below* the canvas in dark mode the way
+ * they do in the design file, so this preset opts out of the primary-tinted
+ * surface bridge above. Hairline borders at 10–16% white; no decorative
+ * shadows. Accents map to the design file's orange / purple / danger.
+ */
+[data-theme-preset='iflink'] {
+  --background: oklch(0.965 0 0);          /* ≈ #F5F5F5 paper */
+  --foreground: oklch(0.248 0.007 0);      /* ≈ #242021 ink */
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--foreground);
+
+  --primary: oklch(0.904 0.193 131);       /* ≈ #B1FA63 green */
+  --primary-foreground: oklch(0.248 0.007 0);
+  --secondary: oklch(0.93 0.002 0);
+  --secondary-foreground: var(--foreground);
+
+  --muted: oklch(0.935 0.002 0);
+  --muted-foreground: oklch(0.52 0.004 0);
+  --accent: oklch(0.915 0.002 0);
+  --accent-foreground: var(--foreground);
+
+  --destructive: oklch(0.746 0.154 27);    /* ≈ #FF8376 */
+  --destructive-foreground: oklch(0.985 0 0);
+  --success: oklch(0.55 0.16 131);
+  --success-foreground: oklch(0.985 0 0);
+  --warning: oklch(0.719 0.183 44);        /* ≈ #FE7733 */
+  --warning-foreground: oklch(0.248 0.007 0);
+  --info: oklch(0.6 0.16 291);             /* ≈ #B2A1FF darkened */
+  --info-foreground: oklch(0.985 0 0);
+  --neutral: oklch(0.52 0.004 0);
+  --neutral-foreground: oklch(0.985 0 0);
+
+  --border: oklch(0.248 0.007 0 / 12%);
+  --input: oklch(0.248 0.007 0 / 16%);
+  --ring: oklch(0.72 0.18 131);
+
+  --chart-1: oklch(0.62 0.17 131);
+  --chart-2: oklch(0.719 0.183 44);
+  --chart-3: oklch(0.62 0.16 291);
+  --chart-4: oklch(0.248 0.007 0);
+  --chart-5: oklch(0.746 0.154 27);
+
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: oklch(0.62 0.17 131);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.93 0.002 0);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: oklch(0.248 0.007 0 / 12%);
+  --sidebar-ring: oklch(0.72 0.18 131);
+
+  --radius: 0.75rem;
+}
+
+.dark [data-theme-preset='iflink'] {
+  --background: oklch(0.248 0.007 0);      /* ≈ #242021 ink */
+  --foreground: oklch(0.965 0 0);          /* ≈ #F5F5F5 paper */
+  --card: oklch(0.213 0.004 0);            /* ≈ #1A1818 surface */
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.283 0.004 0);         /* ≈ #2E2C2C surface-raised */
+  --popover-foreground: var(--foreground);
+
+  --primary: oklch(0.904 0.193 131);
+  --primary-foreground: oklch(0.248 0.007 0);
+  --secondary: oklch(0.283 0.004 0);
+  --secondary-foreground: var(--foreground);
+
+  --muted: oklch(0.283 0.004 0);
+  --muted-foreground: oklch(0.72 0.004 0);
+  --accent: oklch(0.31 0.004 0);
+  --accent-foreground: var(--foreground);
+
+  --destructive: oklch(0.746 0.154 27);
+  --destructive-foreground: oklch(0.248 0.007 0);
+  --success: oklch(0.904 0.193 131);
+  --success-foreground: oklch(0.248 0.007 0);
+  --warning: oklch(0.719 0.183 44);
+  --warning-foreground: oklch(0.248 0.007 0);
+  --info: oklch(0.760 0.133 291);
+  --info-foreground: oklch(0.248 0.007 0);
+  --neutral: oklch(0.72 0.004 0);
+  --neutral-foreground: oklch(0.248 0.007 0);
+
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.904 0.193 131);
+
+  --chart-1: oklch(0.904 0.193 131);
+  --chart-2: oklch(0.719 0.183 44);
+  --chart-3: oklch(0.760 0.133 291);
+  --chart-4: oklch(0.965 0 0);
+  --chart-5: oklch(0.746 0.154 27);
+
+  --sidebar: oklch(0.213 0.004 0);
+  --sidebar-foreground: oklch(0.9 0 0);
+  --sidebar-primary: oklch(0.904 0.193 131);
+  --sidebar-primary-foreground: oklch(0.248 0.007 0);
+  --sidebar-accent: oklch(0.283 0.004 0);
+  --sidebar-accent-foreground: oklch(0.965 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.904 0.193 131);
+
+  --radius: 0.75rem;
 }

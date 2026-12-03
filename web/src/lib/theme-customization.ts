@@ -38,6 +38,14 @@ export const THEME_PRESETS = [
     swatches: ['oklch(0.984 0.005 95)', 'oklch(0.685 0.142 38)'],
   },
   {
+    // IF.Link's pen design language: ink canvas (#242021), paper text
+    // (#F5F5F5), a single fluorescent-green accent (#B1FA63), and flat
+    // neutral surfaces with hairline borders.
+    value: 'iflink',
+    name: 'IF.Link',
+    swatches: ['oklch(0.248 0.007 0)', 'oklch(0.904 0.193 131)'],
+  },
+  {
     value: 'simple-large',
     name: 'Simple Large-font',
     swatches: ['oklch(0.15 0 0)', 'oklch(0.99 0 0)'],
@@ -112,7 +120,7 @@ export type ThemeCustomization = {
 }
 
 export const DEFAULT_THEME_CUSTOMIZATION: ThemeCustomization = {
-  preset: 'default',
+  preset: 'iflink',
   font: 'default',
   radius: 'default',
   scale: 'default',
