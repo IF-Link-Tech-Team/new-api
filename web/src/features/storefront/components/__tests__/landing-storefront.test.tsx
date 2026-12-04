@@ -302,3 +302,22 @@ test('listed bigfish uses the same checkout trigger and its quota comes from the
   )
   assert.deepEqual(clicks, ['deepseek-bigfish-lite-20261017'])
 })
+
+test('missing bigfish artwork falls back to an Astryx Neutral monochrome badge on img error', async () => {
+  setUp()
+  const shadow = await mount()
+  const zoneCard = shadow.querySelector(
+    '[data-bigfish-pack="deepseek-bigfish-lite-20261017"]'
+  )
+  assert.ok(zoneCard)
+  const image = zoneCard.querySelector('img')
+  assert.ok(image)
+  await act(async () => {
+    image.dispatchEvent(new Event('error'))
+  })
+  assert.equal(zoneCard.querySelector('img'), null)
+  const fallback = zoneCard.querySelector('.bigfish-pack-art-fallback')
+  assert.ok(fallback)
+  assert.match(fallback.textContent || '', /LITE/)
+  assert.match(fallback.textContent || '', /大肥鱼 Lite/)
+})

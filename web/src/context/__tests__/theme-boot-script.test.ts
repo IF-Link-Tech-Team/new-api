@@ -52,6 +52,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks()
   localStorage.clear()
+  document.cookie = 'iflink_theme=; path=/; max-age=0'
   document.documentElement.classList.remove('light', 'dark')
   document.documentElement.removeAttribute('data-theme')
   document.documentElement.removeAttribute('data-theme-preset')
@@ -108,5 +109,16 @@ describe('index.html theme boot script', () => {
     runBootScript()
 
     expect(document.documentElement).toHaveClass('light')
+  })
+
+  it('prefers the shared iflink_theme cookie over localStorage', () => {
+    mockSystemDarkMode(false)
+    localStorage.setItem(THEME_STORAGE_KEYS.mode, 'light')
+    document.cookie = 'iflink_theme=dark; path=/'
+
+    runBootScript()
+
+    expect(document.documentElement).toHaveClass('dark')
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
   })
 })

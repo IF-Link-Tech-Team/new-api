@@ -204,23 +204,155 @@ function StorefrontPackCard(props: { item: StorefrontCatalogItem }) {
   )
 }
 
+function extractTierMonogram(item: StorefrontCatalogItem): {
+  tier: string
+  label: string
+} {
+  const source = `${item.title} ${item.product_id}`.toLowerCase()
+  if (source.includes('max')) {
+    return { tier: 'MAX', label: item.display_metadata.image_alt ?? item.title }
+  }
+  if (source.includes('pro')) {
+    return { tier: 'PRO', label: item.display_metadata.image_alt ?? item.title }
+  }
+  if (source.includes('lite')) {
+    return { tier: 'LITE', label: item.display_metadata.image_alt ?? item.title }
+  }
+  return {
+    tier: 'PACK',
+    label: item.display_metadata.image_alt ?? item.title,
+  }
+}
+
+function BigfishArtFallback(props: { item: StorefrontCatalogItem }) {
+  const { tier, label } = extractTierMonogram(props.item)
+  return (
+    <div
+      className='bigfish-pack-art-fallback'
+      role='img'
+      aria-label={label}
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: '10px',
+        width: '100%',
+        minHeight: '148px',
+        padding: '20px 16px',
+        borderRadius: '12px',
+        background: 'var(--muted, #e8e8e8)',
+        border: '1px solid var(--border, rgba(0, 0, 0, 0.08))',
+        color: 'var(--foreground, #000000)',
+        boxSizing: 'border-box',
+        overflow: 'hidden',
+      }}
+    >
+      <div
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: '44px',
+          height: '44px',
+          borderRadius: '12px',
+          background: 'var(--card, #ffffff)',
+          border: '1px solid var(--border, rgba(0, 0, 0, 0.08))',
+          color: 'var(--foreground, #000000)',
+        }}
+      >
+        <svg
+          width='22'
+          height='22'
+          viewBox='0 0 24 24'
+          fill='none'
+          aria-hidden='true'
+        >
+          <path
+            d='M4 12c2.8-3.8 6.4-5.5 10.2-5.5 2.4 0 4.3.7 5.8 2l-2.3 3.5L20 15.5c-1.5 1.3-3.4 2-5.8 2-3.8 0-7.4-1.7-10.2-5.5Z'
+            stroke='currentColor'
+            strokeWidth='1.75'
+            strokeLinejoin='round'
+          />
+          <circle cx='14.5' cy='10.5' r='1.25' fill='currentColor' />
+          <path
+            d='M4 12 2 9.5M4 12l-2 2.5'
+            stroke='currentColor'
+            strokeWidth='1.75'
+            strokeLinecap='round'
+          />
+        </svg>
+      </div>
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: '4px',
+          maxWidth: '100%',
+        }}
+      >
+        <span
+          style={{
+            display: 'inline-block',
+            padding: '2px 8px',
+            borderRadius: '9999px',
+            background: 'var(--primary, #1b1b1b)',
+            color: 'var(--primary-foreground, #ffffff)',
+            fontSize: '11px',
+            fontWeight: 600,
+            letterSpacing: '0.08em',
+            lineHeight: 1.4,
+          }}
+        >
+          {tier}
+        </span>
+        <span
+          style={{
+            fontSize: '12px',
+            fontWeight: 500,
+            color: 'var(--muted-foreground, #474747)',
+            maxWidth: '100%',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {label}
+        </span>
+      </div>
+    </div>
+  )
+}
+
 function StorefrontZonePackCard(props: { item: StorefrontCatalogItem }) {
   const { t } = useTranslation()
   const item = props.item
   const metadata = item.display_metadata
   const price = formatStorefrontPrice(item.price_amount, item.currency)
+  const [imageFailed, setImageFailed] = useState(false)
+
+  useEffect(() => {
+    setImageFailed(false)
+  }, [metadata.image])
+
   return (
     <article className='bigfish-pack-card' data-bigfish-pack={item.product_id}>
       {metadata.image && (
         <div className='bigfish-pack-art'>
-          <img
-            src={metadata.image}
-            alt={metadata.image_alt ?? item.title}
-            width='460'
-            height='384'
-            loading='lazy'
-            decoding='async'
-          />
+          {imageFailed ? (
+            <BigfishArtFallback item={item} />
+          ) : (
+            <img
+              src={metadata.image}
+              alt={metadata.image_alt ?? item.title}
+              width='460'
+              height='384'
+              loading='lazy'
+              decoding='async'
+              onError={() => setImageFailed(true)}
+            />
+          )}
         </div>
       )}
       <h4>{item.title}</h4>

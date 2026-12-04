@@ -17,11 +17,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { Link } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ThemeSwitch } from '@/components/theme-switch'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useSystemConfig } from '@/hooks/use-system-config'
+import { isSvgLogoSrc } from '@/lib/logo-utils'
+import { cn } from '@/lib/utils'
 
 type AuthLayoutProps = {
   children: React.ReactNode
@@ -30,29 +33,64 @@ type AuthLayoutProps = {
 export function AuthLayout({ children }: AuthLayoutProps) {
   const { t } = useTranslation()
   const { systemName, logo, loading } = useSystemConfig()
+  const [logoFailed, setLogoFailed] = useState(false)
+
+  useEffect(() => {
+    setLogoFailed(false)
+  }, [logo])
+
+  let logoNode: React.ReactNode = (
+    <img
+      src={logo}
+      alt={t('Logo')}
+      onError={() => setLogoFailed(true)}
+      className={cn(
+        'h-8 w-8 rounded-lg object-contain',
+        isSvgLogoSrc(logo) && 'dark:invert'
+      )}
+    />
+  )
+  if (loading) {
+    logoNode = <Skeleton className='absolute inset-0 rounded-lg' />
+  } else if (logoFailed || !logo) {
+    logoNode = (
+      <svg
+        viewBox='0 0 32 32'
+        fill='none'
+        aria-label={t('Logo')}
+        role='img'
+        className='text-foreground h-8 w-8'
+      >
+        <text
+          x='16'
+          y='22'
+          textAnchor='middle'
+          fill='currentColor'
+          fontSize='17'
+          fontWeight='800'
+          letterSpacing='-0.04em'
+          fontFamily='Figtree, -apple-system, BlinkMacSystemFont, sans-serif'
+        >
+          IF.
+        </text>
+      </svg>
+    )
+  }
 
   return (
     <div className='bg-background text-foreground relative flex min-h-svh flex-col'>
       <header className='flex items-center justify-between px-4 py-4 sm:px-8 sm:py-6'>
         <Link
           to='/'
-          className='flex items-center gap-2.5 transition-opacity hover:opacity-80'
+          className='text-foreground flex items-center gap-2.5 transition-opacity hover:opacity-80'
         >
-          <div className='relative h-8 w-8'>
-            {loading ? (
-              <Skeleton className='absolute inset-0 rounded-lg' />
-            ) : (
-              <img
-                src={logo}
-                alt={t('Logo')}
-                className='h-8 w-8 rounded-lg object-cover'
-              />
-            )}
+          <div className='relative flex h-8 w-8 items-center justify-center'>
+            {logoNode}
           </div>
           {loading ? (
             <Skeleton className='h-6 w-24' />
           ) : (
-            <h1 className='text-lg font-semibold tracking-tight'>
+            <h1 className='text-foreground text-lg font-semibold tracking-tight'>
               {systemName}
             </h1>
           )}
@@ -60,7 +98,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         <ThemeSwitch />
       </header>
       <div className='container flex flex-1 items-center justify-center pb-12'>
-        <div className='bg-card text-card-foreground border-border mx-auto flex w-full max-w-[440px] flex-col justify-center rounded-2xl border p-6 shadow-xs sm:p-8'>
+        <div className='bg-card text-card-foreground border-border mx-auto flex w-full max-w-[440px] flex-col justify-center rounded-2xl border p-6 shadow-sm sm:p-8'>
           {children}
         </div>
       </div>

@@ -347,7 +347,7 @@ export function ThroughputBarChart(props: {
       yField: 'group',
       bar: {
         style: {
-          fill: '#6366f1',
+          fill: resolvedTheme === 'dark' ? '#f1f1f1' : '#1b1b1b',
           ...(barRadius == null ? {} : { cornerRadius: barRadius }),
         },
       },

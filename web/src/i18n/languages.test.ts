@@ -18,7 +18,10 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { describe, expect, test } from 'vitest'
 
-import { convertDetectedLanguage } from './languages'
+import {
+  convertDetectedLanguage,
+  normalizeInterfaceLanguage,
+} from './languages'
 
 describe('convertDetectedLanguage', () => {
   test('maps browser BCP-47 Chinese tags onto interface codes', () => {
@@ -29,6 +32,7 @@ describe('convertDetectedLanguage', () => {
     expect(convertDetectedLanguage('zh')).toBe('zhCN')
     expect(convertDetectedLanguage('zh-CN')).toBe('zhCN')
     expect(convertDetectedLanguage('zh-Hans')).toBe('zhCN')
+    expect(convertDetectedLanguage('zh-SG')).toBe('zhCN')
   })
 
   test('keeps already-normalized interface codes stable (localStorage round-trip)', () => {
@@ -45,5 +49,24 @@ describe('convertDetectedLanguage', () => {
     expect(convertDetectedLanguage('en')).toBe('en')
     expect(convertDetectedLanguage('fr-FR')).toBe('fr-FR')
     expect(convertDetectedLanguage('ja')).toBe('ja')
+  })
+})
+
+describe('normalizeInterfaceLanguage', () => {
+  test('defaults empty or unrecognized values to zhCN', () => {
+    expect(normalizeInterfaceLanguage(undefined)).toBe('zhCN')
+    expect(normalizeInterfaceLanguage('')).toBe('zhCN')
+    expect(normalizeInterfaceLanguage('unknown')).toBe('zhCN')
+  })
+
+  test('maps Simplified and Traditional Chinese variants accurately', () => {
+    expect(normalizeInterfaceLanguage('zh')).toBe('zhCN')
+    expect(normalizeInterfaceLanguage('zh-CN')).toBe('zhCN')
+    expect(normalizeInterfaceLanguage('zh-Hans-CN')).toBe('zhCN')
+    expect(normalizeInterfaceLanguage('zh-SG')).toBe('zhCN')
+    expect(normalizeInterfaceLanguage('zhCN')).toBe('zhCN')
+    expect(normalizeInterfaceLanguage('zhTW')).toBe('zhTW')
+    expect(normalizeInterfaceLanguage('zh-TW')).toBe('zhTW')
+    expect(normalizeInterfaceLanguage('en')).toBe('en')
   })
 })

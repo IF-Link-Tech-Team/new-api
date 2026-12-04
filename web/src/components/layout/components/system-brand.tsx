@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/sidebar'
 import { useStatus } from '@/hooks/use-status'
 import { useSystemConfig } from '@/hooks/use-system-config'
+import { isSvgLogoSrc } from '@/lib/logo-utils'
 import { cn } from '@/lib/utils'
 
 type SystemBrandProps = {
@@ -69,7 +70,10 @@ export function SystemBrand(props: SystemBrandProps) {
           <img
             src={logo}
             alt={t('Logo')}
-            className='size-full rounded-md object-cover'
+            className={cn(
+              'size-full rounded-md object-contain',
+              isSvgLogoSrc(logo) && 'dark:invert'
+            )}
           />
         </div>
         <span className='max-w-[12rem] truncate'>{name}</span>
@@ -89,7 +93,10 @@ export function SystemBrand(props: SystemBrandProps) {
             <img
               src={logo}
               alt={t('Logo')}
-              className='size-full rounded-lg object-cover'
+              className={cn(
+                'size-full rounded-lg object-contain',
+                isSvgLogoSrc(logo) && 'dark:invert'
+              )}
             />
           </div>
           <div className='grid flex-1 text-start text-sm leading-tight group-data-[collapsible=icon]:hidden'>

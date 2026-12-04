@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -18,28 +18,180 @@
          or wrong mode. Keep in sync with ThemeProvider and THEME_STORAGE_KEYS.mode. -->
     <script>
       ;(function () {
-        var theme = 'light'
+        var theme = ''
         var preset = 'iflink'
         try {
-          theme = localStorage.getItem('newapi:theme:v1:mode') || 'light'
-          preset = localStorage.getItem('newapi:theme:v1:preset') || 'iflink'
+          var m = document.cookie.match(/(?:^|;\s*)iflink_theme=([^;]+)/)
+          if (m) {
+            var c = decodeURIComponent(m[1]).trim()
+            if (c === 'dark' || c === 'light' || c === 'system') {
+              theme = c
+            }
+          }
         } catch (e) {}
+        try {
+          if (!theme) {
+            theme = localStorage.getItem('newapi:theme:v1:mode') || 'light'
+          }
+          preset = localStorage.getItem('newapi:theme:v1:preset') || 'iflink'
+        } catch (e) {
+          if (!theme) theme = 'light'
+        }
         if (theme !== 'dark' && theme !== 'light') {
           theme = window.matchMedia('(prefers-color-scheme: dark)').matches
             ? 'dark'
             : 'light'
         }
         var root = document.documentElement
+        root.classList.remove('light', 'dark')
         root.classList.add(theme)
         root.dataset.theme = theme
         root.dataset.themePreset = preset
+        var meta = document.querySelector("meta[name='theme-color']")
+        if (meta) {
+          meta.setAttribute('content', theme === 'dark' ? '#1b1b1b' : '#f1f1f1')
+        }
       })()
     </script>
+    <style>
+      html {
+        background-color: #f1f1f1;
+        color: #000000;
+      }
+      html.dark {
+        background-color: #1b1b1b;
+        color: #ffffff;
+      }
+      body {
+        margin: 0;
+        background-color: inherit;
+        color: inherit;
+        font-family:
+          Figtree,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Roboto,
+          Helvetica,
+          Arial,
+          sans-serif;
+      }
+      .astryx-boot-shell {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+      .astryx-boot-header {
+        height: 64px;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+        background: rgba(255, 255, 255, 0.85);
+        display: flex;
+        align-items: center;
+        padding: 0 24px;
+      }
+      html.dark .astryx-boot-header {
+        border-bottom-color: rgba(255, 255, 255, 0.1);
+        background: rgba(38, 38, 38, 0.85);
+      }
+      .astryx-boot-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      .astryx-boot-mark {
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+        background: #1b1b1b;
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+      }
+      html.dark .astryx-boot-mark {
+        background: #f1f1f1;
+        color: #111111;
+      }
+      .astryx-boot-main {
+        flex: 1;
+        max-width: 1120px;
+        width: 100%;
+        margin: 0 auto;
+        padding: 48px 24px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .astryx-boot-bar {
+        border-radius: 10px;
+        background: #e5e5e5;
+        animation: astryx-boot-pulse 1.5s ease-in-out infinite;
+      }
+      html.dark .astryx-boot-bar {
+        background: #2c2c2c;
+      }
+      .astryx-boot-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 16px;
+        margin-top: 12px;
+      }
+      .astryx-boot-card {
+        height: 156px;
+        border-radius: 16px;
+        background: #ffffff;
+        border: 1px solid rgba(0, 0, 0, 0.08);
+      }
+      html.dark .astryx-boot-card {
+        background: #262626;
+        border-color: rgba(255, 255, 255, 0.1);
+      }
+      @keyframes astryx-boot-pulse {
+        0%,
+        100% {
+          opacity: 0.95;
+        }
+        50% {
+          opacity: 0.5;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .astryx-boot-bar {
+          animation: none;
+        }
+      }
+    </style>
     <!--umami-->
     <!--Google Analytics-->
   </head>
 
   <body>
-    <div id="root" translate="no" class="notranslate"></div>
+    <div id="root" translate="no" class="notranslate">
+      <div class="astryx-boot-shell" aria-busy="true" aria-label="Loading">
+        <div class="astryx-boot-header">
+          <span class="astryx-boot-brand">
+            <span class="astryx-boot-mark" aria-hidden="true">IF.</span>
+            <span>词来 Token</span>
+          </span>
+        </div>
+        <div class="astryx-boot-main">
+          <div class="astryx-boot-bar" style="width: 140px; height: 22px"></div>
+          <div class="astryx-boot-bar" style="width: min(460px, 85%); height: 40px"></div>
+          <div class="astryx-boot-bar" style="width: min(360px, 70%); height: 18px"></div>
+          <div class="astryx-boot-grid">
+            <div class="astryx-boot-card"></div>
+            <div class="astryx-boot-card"></div>
+            <div class="astryx-boot-card"></div>
+          </div>
+        </div>
+      </div>
+    </div>
   </body>
 </html>

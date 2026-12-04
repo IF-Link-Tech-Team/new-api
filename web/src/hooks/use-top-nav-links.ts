@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next'
 
 import { shouldShowModelSquareNavigation } from '@/features/dashboard/lib/classroom-quick-start'
 import { useStatus } from '@/hooks/use-status'
+import { rewriteUrlForEnvironment } from '@/lib/ecosystem'
 import { parseHeaderNavModulesFromStatus } from '@/lib/nav-modules'
 import { useAuthStore } from '@/stores/auth-store'
 
@@ -57,7 +58,12 @@ export function useTopNavLinks(): TopNavLink[] {
   }, [status])
 
   // Documentation link (may be external)
-  const docsLink: string | undefined = status?.docs_link as string | undefined
+  const rawDocsLink: string | undefined = status?.docs_link as
+    | string
+    | undefined
+  const docsLink = rawDocsLink
+    ? rewriteUrlForEnvironment(rawDocsLink)
+    : undefined
 
   const isAuthed = !!auth?.user
 

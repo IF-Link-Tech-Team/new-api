@@ -25,6 +25,61 @@ export const THEME_STORAGE_KEYS = {
   contentLayout: 'newapi:theme:v1:content-layout',
 } as const
 
+export const SHARED_THEME_COOKIE_NAME = 'iflink_theme'
+
+export function getSharedThemeCookieDomain(hostname?: string): string | null {
+  const host = (
+    hostname ??
+    (typeof window !== 'undefined' ? window.location.hostname : '')
+  ).toLowerCase()
+  if (host === 'dev.w33d.xyz' || host.endsWith('.dev.w33d.xyz')) {
+    return '.dev.w33d.xyz'
+  }
+  if (host === 'iflink.tech' || host.endsWith('.iflink.tech')) {
+    return '.iflink.tech'
+  }
+  if (host === 'seu.wiki' || host.endsWith('.seu.wiki')) {
+    return '.seu.wiki'
+  }
+  return null
+}
+
+export function readSharedThemeCookie<T extends string>(
+  allowed: ReadonlySet<T>
+): T | null {
+  if (typeof document === 'undefined') return null
+  try {
+    const match = document.cookie.match(/(?:^|;\s*)iflink_theme=([^;]+)/)
+    if (!match) return null
+    const value = decodeURIComponent(match[1]).trim()
+    return allowed.has(value as T) ? (value as T) : null
+  } catch {
+    return null
+  }
+}
+
+export function writeSharedThemeCookie(
+  value: string | null,
+  hostname?: string
+): void {
+  if (typeof document === 'undefined') return
+  const domain = getSharedThemeCookieDomain(hostname)
+  if (!domain) return
+  try {
+    const secure =
+      typeof window !== 'undefined' && window.location.protocol === 'https:'
+        ? '; Secure'
+        : ''
+    if (value === null) {
+      document.cookie = `${SHARED_THEME_COOKIE_NAME}=; Path=/; Domain=${domain}; Max-Age=0; SameSite=Lax${secure}`
+    } else {
+      document.cookie = `${SHARED_THEME_COOKIE_NAME}=${encodeURIComponent(value)}; Path=/; Domain=${domain}; Max-Age=31536000; SameSite=Lax${secure}`
+    }
+  } catch {
+    // Ignore cookie errors when cookies are restricted.
+  }
+}
+
 export function readThemePreference<T extends string>(
   key: string,
   allowed: ReadonlySet<T>,

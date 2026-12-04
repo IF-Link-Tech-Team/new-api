@@ -7741,6 +7741,8 @@
     "Failed to load cost history": "价格历史读取失败",
     "No cost history yet": "暂无成本历史",
     "Older versions": "更早版本",
-    "Latest versions": "最新版本"
+    "Latest versions": "最新版本",
+    "IF.Link Ecosystem": "IF.Link 生态导航",
+    "Switch across IF.Link ecosystem services": "在 IF.Link 生态服务间快速切换"
   }
 }

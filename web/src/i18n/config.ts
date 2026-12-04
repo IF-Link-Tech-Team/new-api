@@ -30,8 +30,8 @@ import zhTW from './locales/zh-TW.json'
 import zhCN from './locales/zh.json'
 
 export const resources = {
-  en,
   zhCN,
+  en,
   fr,
   ru,
   ja,
@@ -44,8 +44,8 @@ i18n
   .use(initReactI18next)
   .init({
     resources,
-    fallbackLng: 'en',
-    supportedLngs: ['en', 'zhCN', 'fr', 'ru', 'ja', 'vi', 'zhTW'],
+    fallbackLng: ['zhCN', 'en'],
+    supportedLngs: ['zhCN', 'en', 'fr', 'ru', 'ja', 'vi', 'zhTW'],
     load: 'currentOnly',
     nsSeparator: false, // Allow literal colons in keys (e.g., URLs, labels)
     debug: import.meta.env.DEV,
@@ -53,10 +53,12 @@ i18n
       escapeValue: false, // not needed for react as it escapes by default
     },
     detection: {
-      order: ['localStorage', 'navigator'],
+      // Default to Simplified Chinese (`zhCN`) via fallbackLng unless the user
+      // explicitly picked a language cached in localStorage.
+      order: ['localStorage'],
       caches: ['localStorage'],
-      // Browsers report `zh-CN`/`zh-TW`/`zh`; map them onto our `zhCN`/`zhTW`
-      // codes (non-Chinese codes pass through for normal supportedLngs matching).
+      // Normalize cached or legacy Chinese tags (`zh-CN`/`zh-TW`/`zh`/`zh-SG`)
+      // onto our `zhCN`/`zhTW` codes.
       convertDetectedLanguage,
     },
   })

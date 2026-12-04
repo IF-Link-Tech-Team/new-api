@@ -512,7 +512,7 @@ export function TrafficPacks({
                               </p>
                             ) : null}
                             <p className='flex items-center gap-2'>
-                              <KeyRound className='h-4 w-4 text-blue-600' />
+                              <KeyRound className='text-foreground h-4 w-4' />
                               {keyProvisioningLabel(isMonthly, isClassroom)}
                             </p>
                             {display.benefits?.map((benefit) => (

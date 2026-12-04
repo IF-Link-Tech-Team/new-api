@@ -26,8 +26,10 @@ import {
 } from 'react'
 
 import {
+  readSharedThemeCookie,
   readThemePreference,
   THEME_STORAGE_KEYS,
+  writeSharedThemeCookie,
   writeThemePreference,
 } from '@/lib/theme-storage'
 
@@ -78,8 +80,10 @@ export function ThemeProvider({
   storageKey = THEME_STORAGE_KEYS.mode,
   ...props
 }: ThemeProviderProps) {
-  const [theme, _setTheme] = useState<Theme>(() =>
-    readThemePreference(storageKey, THEMES, defaultTheme)
+  const [theme, _setTheme] = useState<Theme>(
+    () =>
+      readSharedThemeCookie(THEMES) ??
+      readThemePreference(storageKey, THEMES, defaultTheme)
   )
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() =>
     resolveTheme(theme)
@@ -104,9 +108,32 @@ export function ThemeProvider({
     return () => mediaQuery.removeEventListener('change', applyTheme)
   }, [theme])
 
+  useEffect(() => {
+    const syncFromSharedCookie = () => {
+      if (
+        typeof document !== 'undefined' &&
+        document.visibilityState === 'hidden'
+      ) {
+        return
+      }
+      const shared = readSharedThemeCookie(THEMES)
+      if (!shared) return
+      writeThemePreference(storageKey, shared)
+      _setTheme((current) => (current === shared ? current : shared))
+    }
+
+    window.addEventListener('focus', syncFromSharedCookie)
+    document.addEventListener('visibilitychange', syncFromSharedCookie)
+    return () => {
+      window.removeEventListener('focus', syncFromSharedCookie)
+      document.removeEventListener('visibilitychange', syncFromSharedCookie)
+    }
+  }, [storageKey])
+
   const setTheme = useCallback(
     (theme: Theme) => {
       writeThemePreference(storageKey, theme)
+      writeSharedThemeCookie(theme)
       _setTheme(theme)
     },
     [storageKey]
@@ -114,6 +141,7 @@ export function ThemeProvider({
 
   const resetTheme = useCallback(() => {
     writeThemePreference(storageKey, null)
+    writeSharedThemeCookie(null)
     _setTheme(defaultTheme)
   }, [defaultTheme, storageKey])
 

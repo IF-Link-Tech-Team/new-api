@@ -170,7 +170,7 @@ export function TaskDetailsDialog(props: TaskDetailsDialogProps) {
             icon={
               <HugeiconsIcon
                 icon={Shield01Icon}
-                className='size-3.5 text-blue-500'
+                className='text-foreground size-3.5'
                 strokeWidth={2}
               />
             }

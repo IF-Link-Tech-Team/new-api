@@ -24,6 +24,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
 import { useStatus } from '@/hooks/use-status'
+import { rewriteUrlForEnvironment } from '@/lib/ecosystem'
 
 import { HeroTerminalDemo } from '../hero-terminal-demo'
 
@@ -49,8 +50,9 @@ const MoreIcon = () => (
 export function Hero(props: HeroProps) {
   const { t } = useTranslation()
   const { status } = useStatus()
-  const docsUrl =
+  const docsUrl = rewriteUrlForEnvironment(
     (status?.docs_link as string | undefined) || 'https://docs.newapi.pro'
+  )
 
   const renderDocsButton = () => {
     const isExternal = docsUrl.startsWith('http')
