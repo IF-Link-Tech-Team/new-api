@@ -207,57 +207,133 @@ function StorefrontPackCard(props: { item: StorefrontCatalogItem }) {
 function extractTierMonogram(item: StorefrontCatalogItem): {
   tier: string
   label: string
+  rings: number[]
 } {
   const source = `${item.title} ${item.product_id}`.toLowerCase()
+  const label = item.display_metadata.image_alt ?? item.title
   if (source.includes('max')) {
-    return { tier: 'MAX', label: item.display_metadata.image_alt ?? item.title }
+    return { tier: 'MAX', label, rings: [30, 50, 70, 90] }
   }
   if (source.includes('pro')) {
-    return { tier: 'PRO', label: item.display_metadata.image_alt ?? item.title }
+    return { tier: 'PRO', label, rings: [34, 56, 80] }
   }
   if (source.includes('lite')) {
-    return { tier: 'LITE', label: item.display_metadata.image_alt ?? item.title }
+    return { tier: 'LITE', label, rings: [38, 66] }
   }
   return {
     tier: 'PACK',
-    label: item.display_metadata.image_alt ?? item.title,
+    label,
+    rings: [34, 58, 82],
   }
 }
 
 function BigfishArtFallback(props: { item: StorefrontCatalogItem }) {
-  const { tier, label } = extractTierMonogram(props.item)
+  const { tier, label, rings } = extractTierMonogram(props.item)
   return (
     <div
       className='bigfish-pack-art-fallback'
       role='img'
       aria-label={label}
       style={{
+        position: 'relative',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: '10px',
+        gap: '12px',
         width: '100%',
-        minHeight: '148px',
-        padding: '20px 16px',
+        minHeight: '164px',
+        padding: '22px 18px',
         borderRadius: '12px',
-        background: 'var(--muted, #e8e8e8)',
+        backgroundColor: 'var(--muted, #e8e8e8)',
+        backgroundImage:
+          'radial-gradient(ellipse 80% 60% at 50% 0%, var(--if-signal-glow, rgba(21, 128, 61, 0.055)) 0%, transparent 72%), radial-gradient(circle at 50% 42%, var(--card, #ffffff) 0%, transparent 74%)',
         border: '1px solid var(--border, rgba(0, 0, 0, 0.08))',
         color: 'var(--foreground, #000000)',
         boxSizing: 'border-box',
         overflow: 'hidden',
+        isolation: 'isolate',
       }}
     >
+      {/* Subtle architectural concentric rings */}
+      <svg
+        aria-hidden='true'
+        viewBox='0 0 240 164'
+        preserveAspectRatio='xMidYMid slice'
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          pointerEvents: 'none',
+          zIndex: 0,
+        }}
+      >
+        <line
+          x1='120'
+          y1='6'
+          x2='120'
+          y2='18'
+          stroke='currentColor'
+          strokeOpacity='0.12'
+          strokeWidth='1'
+        />
+        <line
+          x1='120'
+          y1='146'
+          x2='120'
+          y2='158'
+          stroke='currentColor'
+          strokeOpacity='0.12'
+          strokeWidth='1'
+        />
+        <line
+          x1='20'
+          y1='64'
+          x2='32'
+          y2='64'
+          stroke='currentColor'
+          strokeOpacity='0.1'
+          strokeWidth='1'
+        />
+        <line
+          x1='208'
+          y1='64'
+          x2='220'
+          y2='64'
+          stroke='currentColor'
+          strokeOpacity='0.1'
+          strokeWidth='1'
+        />
+        {rings.map((radius, index) => (
+          <circle
+            key={radius}
+            cx='120'
+            cy='64'
+            r={radius}
+            fill='none'
+            stroke='currentColor'
+            strokeWidth='1'
+            strokeOpacity={Math.max(0.04, 0.13 - index * 0.028)}
+          />
+        ))}
+      </svg>
+
+      {/* Center hardware medallion */}
       <div
         style={{
+          position: 'relative',
+          zIndex: 1,
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
-          width: '44px',
-          height: '44px',
-          borderRadius: '12px',
+          width: '48px',
+          height: '48px',
+          borderRadius: '14px',
           background: 'var(--card, #ffffff)',
           border: '1px solid var(--border, rgba(0, 0, 0, 0.08))',
+          boxShadow:
+            'var(--if-card-shadow, 0 1px 2px rgba(0, 0, 0, 0.03), 0 6px 20px -8px rgba(0, 0, 0, 0.06))',
           color: 'var(--foreground, #000000)',
         }}
       >
@@ -283,34 +359,57 @@ function BigfishArtFallback(props: { item: StorefrontCatalogItem }) {
           />
         </svg>
       </div>
+
+      {/* Hardware-style tier badge & edition subtitle */}
       <div
         style={{
+          position: 'relative',
+          zIndex: 1,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: '4px',
+          gap: '5px',
           maxWidth: '100%',
         }}
       >
         <span
           style={{
-            display: 'inline-block',
-            padding: '2px 8px',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            padding: '3px 10px',
             borderRadius: '9999px',
-            background: 'var(--primary, #1b1b1b)',
-            color: 'var(--primary-foreground, #ffffff)',
+            background: 'var(--card, #ffffff)',
+            border:
+              '1px solid var(--if-signal-border, rgba(21, 128, 61, 0.24))',
+            color: 'var(--foreground, #000000)',
             fontSize: '11px',
-            fontWeight: 600,
-            letterSpacing: '0.08em',
-            lineHeight: 1.4,
+            fontWeight: 700,
+            letterSpacing: '0.14em',
+            lineHeight: 1.35,
+            fontVariantNumeric: 'tabular-nums',
+            boxShadow: '0 1px 2px rgba(0, 0, 0, 0.04)',
           }}
         >
-          {tier}
+          <span
+            aria-hidden='true'
+            style={{
+              width: '6px',
+              height: '6px',
+              borderRadius: '9999px',
+              background: 'var(--if-signal, #15803d)',
+              boxShadow:
+                '0 0 0 2.5px var(--if-signal-soft, rgba(21, 128, 61, 0.1))',
+              flexShrink: 0,
+            }}
+          />
+          <span>{tier}</span>
         </span>
         <span
           style={{
             fontSize: '12px',
             fontWeight: 500,
+            letterSpacing: '0.01em',
             color: 'var(--muted-foreground, #474747)',
             maxWidth: '100%',
             overflow: 'hidden',

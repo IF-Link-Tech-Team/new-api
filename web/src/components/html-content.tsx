@@ -67,10 +67,69 @@ const isolatedContentBaseStyles = `
 /**
  * Neutralizes legacy cobalt-blue and dark-navy storefront styling inside the
  * isolated custom-home Shadow DOM so hero meters, beta badges, recommended plan
- * borders, and BigFish banners conform to Meta Astryx Neutral surfaces.
+ * borders, and BigFish banners conform to Meta Astryx Neutral surfaces with
+ * restrained IF.Link Signal accents and layered elevation.
  */
 const customHomeAstryxOverrideStyles = `
 <style data-astryx-storefront-override>
+  h1,
+  h2,
+  h3,
+  h4,
+  .hero-title,
+  .section-title {
+    text-wrap: balance;
+  }
+
+  .plan-price,
+  .plan-price strong,
+  .plan-price span,
+  .pack-price,
+  .pack-price strong,
+  .pack-price s,
+  .bigfish-pack-price,
+  .bigfish-pack-price span,
+  .pack-facts dd,
+  .metric,
+  .metric-value,
+  .stat,
+  .stat-value,
+  .quota-value,
+  .price,
+  [class*='price'],
+  [class*='metric'],
+  [class*='stat'],
+  [class*='quota'],
+  [class*='meter'] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hero,
+  .hero-section,
+  .hero-shell,
+  .hero-container,
+  .landing-hero,
+  .storefront-hero,
+  .iflink-hero,
+  [data-section='hero'] {
+    background-image:
+      radial-gradient(
+        ellipse 72% 58% at 50% -8%,
+        var(--if-signal-glow, rgba(21, 128, 61, 0.055)) 0%,
+        transparent 72%
+      ),
+      radial-gradient(
+        color-mix(in srgb, var(--foreground, #000000) 8%, transparent) 1px,
+        transparent 1px
+      ) !important;
+    background-size:
+      100% 100%,
+      24px 24px !important;
+    background-position:
+      0 0,
+      -1px -1px !important;
+  }
+
   .badge,
   .badge--accent,
   .badge--info,
@@ -79,27 +138,131 @@ const customHomeAstryxOverrideStyles = `
   .hero-badge,
   .status-badge,
   .eyebrow,
+  .hero-pill,
+  .status-pill,
   [class*='beta-badge'],
   [class*='beta-pill'] {
     background: var(--secondary, #e8e8e8) !important;
     color: var(--foreground, #000000) !important;
-    border-color: var(--border, rgba(0, 0, 0, 0.12)) !important;
+    border: 1px solid var(--border, rgba(0, 0, 0, 0.12)) !important;
     box-shadow: none !important;
+  }
+
+  .hero-badge,
+  .status-badge,
+  .eyebrow,
+  .hero-pill,
+  .status-pill,
+  [class*='beta-badge'],
+  [class*='beta-pill'] {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--card, #ffffff) !important;
+    border-color: var(--if-signal-border, rgba(21, 128, 61, 0.24)) !important;
+  }
+
+  .hero-badge::before,
+  .status-badge::before,
+  .eyebrow::before,
+  .hero-pill::before,
+  .status-pill::before,
+  [class*='beta-badge']::before,
+  [class*='beta-pill']::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+    background: var(--if-signal, #15803d);
+    box-shadow: 0 0 0 2px var(--if-signal-soft, rgba(21, 128, 61, 0.1));
+  }
+
+  .plan-card,
+  .pack-card,
+  .bigfish-pack-card,
+  .starter-card,
+  .pricing-card,
+  .offer-card,
+  .tier-card,
+  .model-card,
+  [class*='starter-card'] {
+    box-shadow: var(
+      --if-card-shadow,
+      0 1px 2px rgba(0, 0, 0, 0.03),
+      0 6px 20px -8px rgba(0, 0, 0, 0.06)
+    ) !important;
+    transition:
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 220ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .plan-card:hover,
+    .pack-card:hover,
+    .bigfish-pack-card:hover,
+    .starter-card:hover,
+    .pricing-card:hover,
+    .offer-card:hover,
+    .tier-card:hover,
+    .model-card:hover,
+    [class*='starter-card']:hover {
+      transform: translateY(-2px);
+      box-shadow: var(
+        --if-card-shadow-hover,
+        0 2px 6px rgba(0, 0, 0, 0.05),
+        0 14px 30px -12px rgba(0, 0, 0, 0.1)
+      ) !important;
+      border-color: color-mix(
+        in srgb,
+        var(--foreground, #000000) 16%,
+        transparent
+      ) !important;
+    }
+
+    .plan-card--recommended:hover,
+    .pack-card--featured:hover {
+      border-color: color-mix(
+        in srgb,
+        var(--if-signal, #15803d) 42%,
+        transparent
+      ) !important;
+    }
   }
 
   .plan-card--recommended,
   .pack-card--featured {
-    border-color: color-mix(
-      in srgb,
-      var(--foreground, #000000) 32%,
-      transparent
+    border-color: var(--if-signal-border, rgba(21, 128, 61, 0.24)) !important;
+    box-shadow: var(
+      --if-card-shadow,
+      0 1px 2px rgba(0, 0, 0, 0.03),
+      0 6px 20px -8px rgba(0, 0, 0, 0.06)
     ) !important;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06) !important;
   }
 
-  .dark .plan-card--recommended,
-  .dark .pack-card--featured {
-    box-shadow: 0 2px 16px rgba(0, 0, 0, 0.35) !important;
+  .plan-card--recommended .badge,
+  .plan-card--recommended .badge--accent,
+  .pack-card--featured .badge,
+  .pack-card--featured .badge--accent {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--if-signal-soft, rgba(21, 128, 61, 0.1)) !important;
+    color: var(--foreground, #000000) !important;
+    border-color: var(--if-signal-border, rgba(21, 128, 61, 0.24)) !important;
+  }
+
+  .plan-card--recommended .badge::before,
+  .plan-card--recommended .badge--accent::before,
+  .pack-card--featured .badge::before,
+  .pack-card--featured .badge--accent::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+    background: var(--if-signal, #15803d);
   }
 
   .purchase-button--active,
@@ -129,6 +292,11 @@ const customHomeAstryxOverrideStyles = `
     background-image: none !important;
     color: var(--card-foreground, #000000) !important;
     border: 1px solid var(--border, rgba(0, 0, 0, 0.08)) !important;
+    box-shadow: var(
+      --if-card-shadow,
+      0 1px 2px rgba(0, 0, 0, 0.03),
+      0 6px 20px -8px rgba(0, 0, 0, 0.06)
+    ) !important;
   }
 
   .bigfish-banner :is(h1, h2, h3, h4, strong),
@@ -214,7 +382,10 @@ const isolatedSanitizeOptions = {
   FORCE_BODY: true,
 } satisfies Config
 
-function hardenIsolatedHtml(html: string, harmonizeStorefront: boolean): string {
+function hardenIsolatedHtml(
+  html: string,
+  harmonizeStorefront: boolean
+): string {
   if (typeof document === 'undefined') {
     return rewriteHtmlUrlsForEnvironment(html)
   }

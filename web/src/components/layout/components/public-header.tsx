@@ -238,7 +238,8 @@ export function PublicHeader(props: PublicHeaderProps) {
       <header
         className={cn(
           'pointer-events-none fixed inset-x-0 top-0 z-50 transition-colors duration-300',
-          !scrolled && 'border-border/80 bg-card/85 border-b backdrop-blur-md'
+          !scrolled &&
+            'border-border/80 bg-card/80 supports-[backdrop-filter]:bg-card/75 border-b backdrop-blur-md backdrop-saturate-150'
         )}
       >
         <div
@@ -251,7 +252,7 @@ export function PublicHeader(props: PublicHeaderProps) {
             className={cn(
               'flex items-center justify-between gap-2 transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]',
               scrolled
-                ? 'bg-card/95 ring-border h-12 rounded-2xl pr-1.5 pl-4 shadow-[0_2px_16px_-6px_rgba(0,0,0,0.08)] ring-1 backdrop-blur-2xl dark:shadow-[0_2px_16px_-6px_rgba(0,0,0,0.4)]'
+                ? 'bg-card/88 supports-[backdrop-filter]:bg-card/80 ring-border/90 h-12 rounded-2xl pr-1.5 pl-4 shadow-[var(--if-card-shadow,0_2px_16px_-6px_rgba(0,0,0,0.08))] ring-1 backdrop-blur-md backdrop-saturate-150'
                 : 'h-16 px-2'
             )}
           >

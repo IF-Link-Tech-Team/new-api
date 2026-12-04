@@ -78,8 +78,28 @@ export function AuthLayout({ children }: AuthLayoutProps) {
   }
 
   return (
-    <div className='bg-background text-foreground relative flex min-h-svh flex-col'>
-      <header className='flex items-center justify-between px-4 py-4 sm:px-8 sm:py-6'>
+    <div className='bg-background text-foreground relative flex min-h-svh flex-col overflow-hidden'>
+      {/* Faint architectural dot-grid and restrained ambient light */}
+      <div
+        aria-hidden='true'
+        className='pointer-events-none absolute inset-0 overflow-hidden'
+      >
+        <div
+          className='absolute inset-0'
+          style={{
+            backgroundImage:
+              'radial-gradient(ellipse 64% 46% at 50% -6%, var(--if-signal-glow, rgba(21, 128, 61, 0.055)) 0%, transparent 72%), radial-gradient(color-mix(in srgb, var(--foreground) 7.5%, transparent) 1px, transparent 1px)',
+            backgroundSize: '100% 100%, 24px 24px',
+            backgroundPosition: '0 0, -1px -1px',
+            maskImage:
+              'radial-gradient(ellipse 82% 76% at 50% 38%, black 38%, transparent 100%)',
+            WebkitMaskImage:
+              'radial-gradient(ellipse 82% 76% at 50% 38%, black 38%, transparent 100%)',
+          }}
+        />
+      </div>
+
+      <header className='relative z-10 flex items-center justify-between px-4 py-4 sm:px-8 sm:py-6'>
         <Link
           to='/'
           className='text-foreground flex items-center gap-2.5 transition-opacity hover:opacity-80'
@@ -97,8 +117,22 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         </Link>
         <ThemeSwitch />
       </header>
-      <div className='container flex flex-1 items-center justify-center pb-12'>
-        <div className='bg-card text-card-foreground border-border mx-auto flex w-full max-w-[440px] flex-col justify-center rounded-2xl border p-6 shadow-sm sm:p-8'>
+      <div className='relative z-10 container flex flex-1 items-center justify-center pb-12'>
+        <div
+          className='bg-card text-card-foreground border-border relative mx-auto flex w-full max-w-[440px] flex-col justify-center overflow-hidden rounded-2xl border p-6 sm:p-8'
+          style={{
+            boxShadow:
+              'var(--if-card-shadow, 0 1px 2px rgba(0, 0, 0, 0.03), 0 6px 20px -8px rgba(0, 0, 0, 0.06))',
+          }}
+        >
+          <div
+            aria-hidden='true'
+            className='pointer-events-none absolute inset-x-8 top-0 h-px'
+            style={{
+              background:
+                'linear-gradient(90deg, transparent, var(--if-signal-border, rgba(21, 128, 61, 0.24)), transparent)',
+            }}
+          />
           {children}
         </div>
       </div>
