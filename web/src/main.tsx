@@ -100,7 +100,8 @@ if (!rootElement) {
     /* empty */
   }
 })()
-if (!rootElement.innerHTML) {
+if (!rootElement.dataset.mounted) {
+  rootElement.dataset.mounted = '1'
   const root = ReactDOM.createRoot(rootElement)
   root.render(
     <StrictMode>
