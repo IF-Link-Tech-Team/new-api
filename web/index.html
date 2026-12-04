@@ -13,22 +13,26 @@
       content="Unified AI API gateway and admin dashboard."
     />
 
-    <meta name="theme-color" content="#242021" />
-    <!-- Resolve the theme before first paint so the page never flashes light
-         and one-shot detectors (e.g. Dark Reader) see the real theme.
-         Keep in sync with ThemeProvider and THEME_STORAGE_KEYS.mode. -->
+    <meta name="theme-color" content="#f1f1f1" />
+    <!-- Resolve the theme before first paint so the page never flashes blue
+         or wrong mode. Keep in sync with ThemeProvider and THEME_STORAGE_KEYS.mode. -->
     <script>
       ;(function () {
-        var theme = 'system'
+        var theme = 'light'
+        var preset = 'iflink'
         try {
-          theme = localStorage.getItem('newapi:theme:v1:mode') || 'system'
+          theme = localStorage.getItem('newapi:theme:v1:mode') || 'light'
+          preset = localStorage.getItem('newapi:theme:v1:preset') || 'iflink'
         } catch (e) {}
         if (theme !== 'dark' && theme !== 'light') {
           theme = window.matchMedia('(prefers-color-scheme: dark)').matches
             ? 'dark'
             : 'light'
         }
-        document.documentElement.classList.add(theme)
+        var root = document.documentElement
+        root.classList.add(theme)
+        root.dataset.theme = theme
+        root.dataset.themePreset = preset
       })()
     </script>
     <!--umami-->

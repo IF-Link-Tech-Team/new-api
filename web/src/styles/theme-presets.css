@@ -612,6 +612,140 @@ For commercial licensing, please contact support@quantumnous.com
   --skeleton-highlight: oklch(0.41 0.004 60);
 }
 
+/* ── IF.Link (Meta Astryx Neutral) ────────────────────────────────────── */
+/*
+ * Built on Meta Astryx Neutral (@astryxdesign/theme-neutral):
+ * - Light: #f1f1f1 warm neutral canvas, #ffffff crisp surfaces, #000000 ink,
+ *   #474747 secondary text, #1b1b1b primary accent, rgba(0,0,0,0.08) borders.
+ * - Dark: #1b1b1b canvas, #262626 surfaces, #ffffff ink, #f1f1f1 accent.
+ * Placed BEFORE font/radius/scale blocks so explicit customization overrides win.
+ */
+[data-theme-preset='iflink'] {
+  --background: #f1f1f1;
+  --foreground: #000000;
+  --card: #ffffff;
+  --card-foreground: #000000;
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+
+  --primary: #1b1b1b;
+  --primary-foreground: #ffffff;
+  --secondary: #e8e8e8;
+  --secondary-foreground: #1b1b1b;
+
+  --muted: #e8e8e8;
+  --muted-foreground: #474747;
+  --accent: #e5e5e5;
+  --accent-foreground: #000000;
+
+  --destructive: #c9303a;
+  --destructive-foreground: #ffffff;
+  --success: #198100;
+  --success-foreground: #ffffff;
+  --warning: #ffce2f;
+  --warning-foreground: #111111;
+  --info: #0074e2;
+  --info-foreground: #ffffff;
+  --neutral: #474747;
+  --neutral-foreground: #ffffff;
+
+  --border: rgba(0, 0, 0, 0.08);
+  --input: #d4d4d4;
+  --ring: #0074e2;
+
+  --chart-1: #1b1b1b;
+  --chart-2: #0074e2;
+  --chart-3: #198100;
+  --chart-4: #6a6a6a;
+  --chart-5: #c9303a;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1b1b1b;
+  --sidebar-primary: #1b1b1b;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1f1f1;
+  --sidebar-accent-foreground: #000000;
+  --sidebar-border: rgba(0, 0, 0, 0.08);
+  --sidebar-ring: #0074e2;
+
+  --skeleton-base: #e5e5e5;
+  --skeleton-highlight: #f1f1f1;
+
+  --table-row: var(--card);
+  --table-header: #fafafa;
+  --table-header-hover: #f4f4f4;
+  --table-disabled: #f6f6f6;
+  --table-disabled-hover: #efefef;
+  --table-disabled-border: rgba(0, 0, 0, 0.12);
+
+  --radius: 0.75rem;
+  --font-ui-sans:
+    Figtree, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica,
+    Arial, sans-serif;
+  --font-body: var(--font-ui-sans);
+}
+
+.dark [data-theme-preset='iflink'] {
+  --background: #1b1b1b;
+  --foreground: #ffffff;
+  --card: #262626;
+  --card-foreground: #ffffff;
+  --popover: #262626;
+  --popover-foreground: #ffffff;
+
+  --primary: #f1f1f1;
+  --primary-foreground: #111111;
+  --secondary: #303030;
+  --secondary-foreground: #f1f1f1;
+
+  --muted: #303030;
+  --muted-foreground: #9e9e9e;
+  --accent: #363636;
+  --accent-foreground: #ffffff;
+
+  --destructive: #ff705d;
+  --destructive-foreground: #111111;
+  --success: #64af4c;
+  --success-foreground: #111111;
+  --warning: #ffce2f;
+  --warning-foreground: #111111;
+  --info: #6d9cfe;
+  --info-foreground: #111111;
+  --neutral: #9e9e9e;
+  --neutral-foreground: #111111;
+
+  --border: rgba(255, 255, 255, 0.1);
+  --input: #525252;
+  --ring: #6d9cfe;
+
+  --chart-1: #f1f1f1;
+  --chart-2: #6d9cfe;
+  --chart-3: #64af4c;
+  --chart-4: #9e9e9e;
+  --chart-5: #ff705d;
+
+  --sidebar: #262626;
+  --sidebar-foreground: #f1f1f1;
+  --sidebar-primary: #f1f1f1;
+  --sidebar-primary-foreground: #111111;
+  --sidebar-accent: #303030;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-ring: #6d9cfe;
+
+  --skeleton-base: #2a2a2a;
+  --skeleton-highlight: #363636;
+
+  --table-row: var(--card);
+  --table-header: #2c2c2c;
+  --table-header-hover: #323232;
+  --table-disabled: #222222;
+  --table-disabled-hover: #292929;
+  --table-disabled-border: rgba(255, 255, 255, 0.14);
+
+  --radius: 0.75rem;
+}
+
 /* ── Font axis ────────────────────────────────────────────────────────────
  * Mirrors how `data-theme-radius` overrides a preset's default radius:
  * presets may set `--font-body` (Anthropic → serif), and the user's
@@ -741,114 +875,4 @@ For commercial licensing, please contact support@quantumnous.com
     margin-inline: auto;
     width: 100%;
   }
-}
-
-/* ── IF.Link ──────────────────────────────────────────────────────────── */
-/*
- * The pen design language (#242021 ink, #F5F5F5 paper, #B1FA63 green).
- * Neutral, flat surfaces — cards sit *below* the canvas in dark mode the way
- * they do in the design file, so this preset opts out of the primary-tinted
- * surface bridge above. Hairline borders at 10–16% white; no decorative
- * shadows. Accents map to the design file's orange / purple / danger.
- */
-[data-theme-preset='iflink'] {
-  --background: oklch(0.965 0 0);          /* ≈ #F5F5F5 paper */
-  --foreground: oklch(0.248 0.007 0);      /* ≈ #242021 ink */
-  --card: oklch(1 0 0);
-  --card-foreground: var(--foreground);
-  --popover: oklch(1 0 0);
-  --popover-foreground: var(--foreground);
-
-  --primary: oklch(0.904 0.193 131);       /* ≈ #B1FA63 green */
-  --primary-foreground: oklch(0.248 0.007 0);
-  --secondary: oklch(0.93 0.002 0);
-  --secondary-foreground: var(--foreground);
-
-  --muted: oklch(0.935 0.002 0);
-  --muted-foreground: oklch(0.52 0.004 0);
-  --accent: oklch(0.915 0.002 0);
-  --accent-foreground: var(--foreground);
-
-  --destructive: oklch(0.746 0.154 27);    /* ≈ #FF8376 */
-  --destructive-foreground: oklch(0.985 0 0);
-  --success: oklch(0.55 0.16 131);
-  --success-foreground: oklch(0.985 0 0);
-  --warning: oklch(0.719 0.183 44);        /* ≈ #FE7733 */
-  --warning-foreground: oklch(0.248 0.007 0);
-  --info: oklch(0.6 0.16 291);             /* ≈ #B2A1FF darkened */
-  --info-foreground: oklch(0.985 0 0);
-  --neutral: oklch(0.52 0.004 0);
-  --neutral-foreground: oklch(0.985 0 0);
-
-  --border: oklch(0.248 0.007 0 / 12%);
-  --input: oklch(0.248 0.007 0 / 16%);
-  --ring: oklch(0.72 0.18 131);
-
-  --chart-1: oklch(0.62 0.17 131);
-  --chart-2: oklch(0.719 0.183 44);
-  --chart-3: oklch(0.62 0.16 291);
-  --chart-4: oklch(0.248 0.007 0);
-  --chart-5: oklch(0.746 0.154 27);
-
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: var(--foreground);
-  --sidebar-primary: oklch(0.62 0.17 131);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.93 0.002 0);
-  --sidebar-accent-foreground: var(--foreground);
-  --sidebar-border: oklch(0.248 0.007 0 / 12%);
-  --sidebar-ring: oklch(0.72 0.18 131);
-
-  --radius: 0.75rem;
-}
-
-.dark [data-theme-preset='iflink'] {
-  --background: oklch(0.248 0.007 0);      /* ≈ #242021 ink */
-  --foreground: oklch(0.965 0 0);          /* ≈ #F5F5F5 paper */
-  --card: oklch(0.213 0.004 0);            /* ≈ #1A1818 surface */
-  --card-foreground: var(--foreground);
-  --popover: oklch(0.283 0.004 0);         /* ≈ #2E2C2C surface-raised */
-  --popover-foreground: var(--foreground);
-
-  --primary: oklch(0.904 0.193 131);
-  --primary-foreground: oklch(0.248 0.007 0);
-  --secondary: oklch(0.283 0.004 0);
-  --secondary-foreground: var(--foreground);
-
-  --muted: oklch(0.283 0.004 0);
-  --muted-foreground: oklch(0.72 0.004 0);
-  --accent: oklch(0.31 0.004 0);
-  --accent-foreground: var(--foreground);
-
-  --destructive: oklch(0.746 0.154 27);
-  --destructive-foreground: oklch(0.248 0.007 0);
-  --success: oklch(0.904 0.193 131);
-  --success-foreground: oklch(0.248 0.007 0);
-  --warning: oklch(0.719 0.183 44);
-  --warning-foreground: oklch(0.248 0.007 0);
-  --info: oklch(0.760 0.133 291);
-  --info-foreground: oklch(0.248 0.007 0);
-  --neutral: oklch(0.72 0.004 0);
-  --neutral-foreground: oklch(0.248 0.007 0);
-
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 16%);
-  --ring: oklch(0.904 0.193 131);
-
-  --chart-1: oklch(0.904 0.193 131);
-  --chart-2: oklch(0.719 0.183 44);
-  --chart-3: oklch(0.760 0.133 291);
-  --chart-4: oklch(0.965 0 0);
-  --chart-5: oklch(0.746 0.154 27);
-
-  --sidebar: oklch(0.213 0.004 0);
-  --sidebar-foreground: oklch(0.9 0 0);
-  --sidebar-primary: oklch(0.904 0.193 131);
-  --sidebar-primary-foreground: oklch(0.248 0.007 0);
-  --sidebar-accent: oklch(0.283 0.004 0);
-  --sidebar-accent-foreground: oklch(0.965 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.904 0.193 131);
-
-  --radius: 0.75rem;
 }

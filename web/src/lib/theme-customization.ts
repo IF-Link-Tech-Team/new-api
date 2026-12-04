@@ -38,12 +38,11 @@ export const THEME_PRESETS = [
     swatches: ['oklch(0.984 0.005 95)', 'oklch(0.685 0.142 38)'],
   },
   {
-    // IF.Link's pen design language: ink canvas (#242021), paper text
-    // (#F5F5F5), a single fluorescent-green accent (#B1FA63), and flat
-    // neutral surfaces with hairline borders.
+    // Meta Astryx Neutral design language: warm neutral canvas (#f1f1f1),
+    // crisp white surfaces (#ffffff), and charcoal accent (#1b1b1b).
     value: 'iflink',
     name: 'IF.Link',
-    swatches: ['oklch(0.248 0.007 0)', 'oklch(0.904 0.193 131)'],
+    swatches: ['#f1f1f1', '#1b1b1b'],
   },
   {
     value: 'simple-large',

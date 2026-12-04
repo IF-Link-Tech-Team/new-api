@@ -53,6 +53,8 @@ afterEach(() => {
   vi.restoreAllMocks()
   localStorage.clear()
   document.documentElement.classList.remove('light', 'dark')
+  document.documentElement.removeAttribute('data-theme')
+  document.documentElement.removeAttribute('data-theme-preset')
 })
 
 describe('index.html theme boot script', () => {
@@ -76,12 +78,27 @@ describe('index.html theme boot script', () => {
     expect(document.documentElement).not.toHaveClass('dark')
   })
 
-  it('follows the system dark mode when no preference is saved', () => {
+  it('defaults to light mode and iflink preset when no preference is saved', () => {
     mockSystemDarkMode(true)
 
     runBootScript()
 
+    expect(document.documentElement).toHaveClass('light')
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light')
+    expect(document.documentElement).toHaveAttribute(
+      'data-theme-preset',
+      'iflink'
+    )
+  })
+
+  it('follows the system dark mode when system preference is saved', () => {
+    mockSystemDarkMode(true)
+    localStorage.setItem(THEME_STORAGE_KEYS.mode, 'system')
+
+    runBootScript()
+
     expect(document.documentElement).toHaveClass('dark')
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark')
   })
 
   it('follows the system light mode when the saved value is invalid', () => {

@@ -34,7 +34,7 @@ function EmptyAboutState() {
 
   return (
     <div className='flex min-h-[60vh] items-center justify-center p-8'>
-      <div className='max-w-2xl space-y-6 text-center'>
+      <div className='bg-card border-border max-w-2xl space-y-6 rounded-2xl border p-8 text-center sm:p-10'>
         <div className='flex justify-center'>
           <Construction className='text-muted-foreground h-24 w-24' />
         </div>

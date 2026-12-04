@@ -24,8 +24,7 @@ interface StatItemProps {
   description?: string
 }
 
-const GRADIENT_TEXT =
-  'from-foreground to-foreground/70 bg-gradient-to-r bg-clip-text font-bold text-transparent'
+const STAT_TEXT = 'text-foreground font-semibold tracking-tight'
 
 /**
  * Individual stat item with value, suffix, and description
@@ -36,16 +35,14 @@ export function StatItem({ value, suffix, description }: StatItemProps) {
       <div className='flex items-baseline gap-1'>
         <div
           className={cn(
-            GRADIENT_TEXT,
-            'text-4xl drop-shadow-sm transition-all duration-300 sm:text-5xl md:text-6xl'
+            STAT_TEXT,
+            'text-4xl transition-all duration-300 sm:text-5xl md:text-6xl'
           )}
         >
           {value}
         </div>
         {suffix && (
-          <div
-            className={cn(GRADIENT_TEXT, 'text-3xl sm:text-4xl md:text-5xl')}
-          >
+          <div className={cn(STAT_TEXT, 'text-3xl sm:text-4xl md:text-5xl')}>
             {suffix}
           </div>
         )}

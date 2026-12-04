@@ -48,12 +48,14 @@ import {
 
 function applyAttribute(name: string, value: string | null) {
   if (typeof document === 'undefined') return
-  const body = document.body
-  if (!body) return
-  if (value === null) {
-    body.removeAttribute(name)
-  } else {
-    body.setAttribute(name, value)
+  const targets = [document.body, document.documentElement]
+  for (const el of targets) {
+    if (!el) continue
+    if (value === null) {
+      el.removeAttribute(name)
+    } else {
+      el.setAttribute(name, value)
+    }
   }
 }
 

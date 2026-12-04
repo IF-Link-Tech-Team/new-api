@@ -37,7 +37,7 @@ export function WalletStatsCard(props: WalletStatsCardProps) {
     return (
       <div className='bg-border grid gap-px overflow-hidden rounded-lg border sm:grid-cols-3'>
         {['balance', 'usage', 'requests'].map((key) => (
-          <div key={key} className='bg-background min-w-0 px-4 py-4 sm:px-5'>
+          <div key={key} className='bg-card min-w-0 px-4 py-4 sm:px-5'>
             <Skeleton className='h-3.5 w-full' />
             <Skeleton className='mt-2 h-6 w-full sm:h-7' />
             <Skeleton className='mt-1.5 hidden h-3.5 w-24 md:block' />
@@ -80,10 +80,7 @@ export function WalletStatsCard(props: WalletStatsCardProps) {
   return (
     <div className='bg-border grid gap-px overflow-hidden rounded-lg border sm:grid-cols-3'>
       {stats.map((item) => (
-        <div
-          key={item.label}
-          className='bg-background min-w-0 px-4 py-4 sm:px-5'
-        >
+        <div key={item.label} className='bg-card min-w-0 px-4 py-4 sm:px-5'>
           <div className='flex items-center gap-1.5 sm:gap-2.5'>
             <IconBadge tone={item.tone} size='stat'>
               <item.icon />
