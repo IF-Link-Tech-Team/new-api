@@ -40,7 +40,6 @@ export function Features(_props: FeaturesProps) {
   const features = [
     {
       id: 'fast',
-      num: '01',
       title: t('Lightning Fast'),
       desc: t(
         'Optimized network architecture ensures millisecond response times'
@@ -64,7 +63,6 @@ export function Features(_props: FeaturesProps) {
     },
     {
       id: 'secure',
-      num: '02',
       title: t('Secure & Reliable'),
       desc: t(
         'Enterprise-grade security with comprehensive permission management'
@@ -98,7 +96,6 @@ export function Features(_props: FeaturesProps) {
     },
     {
       id: 'global',
-      num: '03',
       title: t('Global Coverage'),
       desc: t('Multi-region deployment for stable global access'),
       span: 'md:col-span-1',
@@ -127,7 +124,6 @@ export function Features(_props: FeaturesProps) {
     },
     {
       id: 'developer',
-      num: '04',
       title: t('Developer Friendly'),
       desc: t('Compatible API routes for common AI application workflows'),
       span: 'md:col-span-2',
@@ -179,10 +175,7 @@ export function Features(_props: FeaturesProps) {
   return (
     <section className='relative z-10 px-6 py-24 md:py-28'>
       <div className='mx-auto max-w-6xl'>
-        <AnimateInView className='mb-12 max-w-lg'>
-          <p className='text-muted-foreground mb-3 text-xs font-medium tracking-widest uppercase'>
-            {t('Core Features')}
-          </p>
+        <AnimateInView className='mb-10 max-w-lg'>
           <h2 className='text-foreground text-2xl leading-tight font-semibold tracking-tight md:text-3xl'>
             {t('Built for developers,')}
             <br />
@@ -195,19 +188,22 @@ export function Features(_props: FeaturesProps) {
           {features.map((f, i) => (
             <AnimateInView
               key={f.id}
-              delay={i * 100}
+              delay={i * 60}
               animation='scale-in'
-              className={`bg-card border-border group rounded-2xl border p-7 transition-colors duration-200 md:p-8 ${f.span}`}
+              className={`bg-card border-border group rounded-2xl border p-6 md:p-8 ${f.span}`}
             >
               <div className='mb-3 flex items-center gap-3'>
-                <span className='border-border bg-secondary text-secondary-foreground flex size-7 items-center justify-center rounded-md border text-[10px] font-semibold tabular-nums'>
-                  {f.num}
+                <span
+                  aria-hidden='true'
+                  className='border-border bg-secondary text-secondary-foreground flex size-8 items-center justify-center rounded-lg border'
+                >
+                  {f.icon}
                 </span>
                 <h3 className='text-foreground text-sm font-semibold'>
                   {f.title}
                 </h3>
               </div>
-              <p className='text-muted-foreground text-sm leading-relaxed'>
+              <p className='text-muted-foreground max-w-[65ch] text-sm leading-relaxed'>
                 {f.desc}
               </p>
               {f.visual}

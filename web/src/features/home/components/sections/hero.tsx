@@ -16,7 +16,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Badge } from '@astryxdesign/core/Badge'
 import { CherryStudio } from '@lobehub/icons'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, BookOpen } from 'lucide-react'
@@ -32,20 +31,6 @@ interface HeroProps {
   className?: string
   isAuthenticated?: boolean
 }
-
-// Stylized three-dots indicator representing "More"
-const MoreIcon = () => (
-  <svg
-    className='text-muted-foreground/60 group-hover:text-foreground size-6 shrink-0 transition-colors'
-    viewBox='0 0 24 24'
-    fill='none'
-    xmlns='http://www.w3.org/2000/svg'
-  >
-    <circle cx='6' cy='12' r='2' fill='currentColor' />
-    <circle cx='12' cy='12' r='2' fill='currentColor' />
-    <circle cx='18' cy='12' r='2' fill='currentColor' />
-  </svg>
-)
 
 export function Hero(props: HeroProps) {
   const { t } = useTranslation()
@@ -65,19 +50,19 @@ export function Hero(props: HeroProps) {
             <a href={docsUrl} target='_blank' rel='noopener noreferrer' />
           }
         >
-          <BookOpen className='text-muted-foreground group-hover:text-foreground size-4 transition-colors duration-200' />
-          <span>{t('Docs')}</span>
+          <BookOpen className='text-muted-foreground group-hover:text-foreground size-4' />
+          <span>{t('View Docs')}</span>
         </Button>
       )
     }
     return (
       <Button
         variant='outline'
-        className='group bg-card border-border hover:bg-secondary inline-flex h-11 items-center gap-1.5 rounded-lg px-5 text-sm font-medium'
+        className='group bg-card border-border hover:bg-secondary inline-flex min-h-11 h-11 items-center gap-2 rounded-lg px-5 text-sm font-medium'
         render={<Link to={docsUrl} />}
       >
-        <BookOpen className='text-muted-foreground group-hover:text-foreground size-4 transition-colors duration-200' />
-        <span>{t('Docs')}</span>
+        <BookOpen className='text-muted-foreground group-hover:text-foreground size-4' />
+        <span>{t('View Docs')}</span>
       </Button>
     )
   }
@@ -85,23 +70,11 @@ export function Hero(props: HeroProps) {
   return (
     <section className='relative z-10 overflow-hidden px-6 pt-24 pb-16 md:pt-32 md:pb-24 lg:pt-36 lg:pb-24'>
       <div className='mx-auto grid max-w-6xl grid-cols-1 items-start gap-12 lg:grid-cols-12 lg:gap-10'>
-        {/* Left Column: Title, description, action buttons and application support */}
+        {/* Left Column: Title, action buttons and application support */}
         <div className='flex flex-col items-start text-left lg:col-span-6'>
-          {/* Top Pill Badge */}
-          <div
-            className='landing-animate-fade-up mb-5 opacity-0'
-            style={{ animationDelay: '0ms' }}
-          >
-            <Badge
-              variant='neutral'
-              label={t('AI Application Infrastructure Foundation')}
-              className='border-border bg-card text-foreground border px-3 py-1 text-xs font-medium'
-            />
-          </div>
-
           <h1
             className='landing-animate-fade-up text-foreground text-[clamp(2.25rem,4.5vw,3.35rem)] leading-[1.12] font-semibold tracking-[-0.025em]'
-            style={{ animationDelay: '60ms' }}
+            style={{ animationDelay: '0ms' }}
           >
             {t('Unified API Gateway for')}
             <br />
@@ -109,23 +82,15 @@ export function Hero(props: HeroProps) {
               {t('Vast Range of AI Models')}
             </span>
           </h1>
-          <p
-            className='landing-animate-fade-up text-muted-foreground mt-5 max-w-xl text-base leading-relaxed opacity-0 md:text-[15px]'
-            style={{ animationDelay: '120ms' }}
-          >
-            {t(
-              'Access a vast selection of models via a standard, unified API protocol. Power AI applications, manage digital assets, and connect the Future.'
-            )}
-          </p>
 
           <div
-            className='landing-animate-fade-up mt-8 flex flex-wrap items-center gap-3 opacity-0'
-            style={{ animationDelay: '180ms' }}
+            className='landing-animate-fade-up mt-6 flex flex-wrap items-center gap-3 opacity-0'
+            style={{ animationDelay: '60ms' }}
           >
             {props.isAuthenticated ? (
               <>
                 <Button
-                  className='group h-11 rounded-lg px-5 text-sm font-medium'
+                  className='group min-h-11 h-11 rounded-lg px-5 text-sm font-medium'
                   render={<Link to='/dashboard' />}
                 >
                   {t('Go to Dashboard')}
@@ -136,7 +101,7 @@ export function Hero(props: HeroProps) {
             ) : (
               <>
                 <Button
-                  className='group h-11 rounded-lg px-5 text-sm font-medium'
+                  className='group min-h-11 h-11 rounded-lg px-5 text-sm font-medium'
                   render={<Link to='/sign-up' />}
                 >
                   {t('Get Started')}
@@ -144,7 +109,7 @@ export function Hero(props: HeroProps) {
                 </Button>
                 <Button
                   variant='outline'
-                  className='bg-card border-border hover:bg-secondary h-11 rounded-lg px-5 text-sm font-medium'
+                  className='bg-card border-border hover:bg-secondary min-h-11 h-11 rounded-lg px-5 text-sm font-medium'
                   render={<Link to='/pricing' />}
                 >
                   {t('View Pricing')}
@@ -157,25 +122,18 @@ export function Hero(props: HeroProps) {
           {/* Supported Apps */}
           <div
             className='landing-animate-fade-up mt-10 w-full max-w-xl opacity-0'
-            style={{ animationDelay: '240ms' }}
+            style={{ animationDelay: '120ms' }}
           >
-            <div className='mb-3 flex flex-col gap-1'>
-              <span className='text-muted-foreground text-[11px] font-semibold tracking-[0.12em] uppercase'>
-                {t('Supported Applications')}
-              </span>
-              <p className='text-muted-foreground text-xs leading-relaxed'>
-                {t(
-                  'Supports one-click configuration and perfectly adapts to NewAPI multi-protocol configuration.'
-                )}
-              </p>
-            </div>
-            <div className='flex flex-wrap items-center gap-2.5'>
+            <h2 className='text-muted-foreground mb-3 text-xs font-semibold tracking-wider uppercase'>
+              {t('Supported Applications')}
+            </h2>
+            <div className='flex flex-wrap items-center gap-3'>
               {/* Cherry Studio */}
               <a
                 href='https://cherry-ai.com'
                 target='_blank'
                 rel='noopener noreferrer'
-                className='group border-border bg-card text-foreground hover:bg-secondary flex items-center gap-2.5 rounded-full border px-4 py-2 text-sm font-medium transition-colors duration-200'
+                className='group border-border bg-card text-foreground hover:bg-secondary inline-flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-opacity duration-200 hover:opacity-90'
               >
                 <CherryStudio.Color size={20} className='shrink-0' />
                 <span>Cherry Studio</span>
@@ -186,7 +144,7 @@ export function Hero(props: HeroProps) {
                 href='https://ccswitch.io'
                 target='_blank'
                 rel='noopener noreferrer'
-                className='group border-border bg-card text-foreground hover:bg-secondary flex items-center gap-2.5 rounded-full border px-4 py-2 text-sm font-medium transition-colors duration-200'
+                className='group border-border bg-card text-foreground hover:bg-secondary inline-flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-opacity duration-200 hover:opacity-90'
               >
                 <img
                   src='https://ccswitch.io/favicon.png'
@@ -207,12 +165,6 @@ export function Hero(props: HeroProps) {
                 </span>
                 <span>CC Switch</span>
               </a>
-
-              {/* "更多" */}
-              <div className='group border-border bg-card text-muted-foreground flex cursor-default items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium'>
-                <MoreIcon />
-                <span>{t('More Apps')}</span>
-              </div>
             </div>
           </div>
         </div>
@@ -220,7 +172,7 @@ export function Hero(props: HeroProps) {
         {/* Right Column: Hero Terminal API Demo */}
         <div
           className='landing-animate-fade-up flex w-full justify-center opacity-0 lg:col-span-6'
-          style={{ animationDelay: '320ms' }}
+          style={{ animationDelay: '160ms' }}
         >
           <HeroTerminalDemo className='mt-8 lg:mt-0' />
         </div>

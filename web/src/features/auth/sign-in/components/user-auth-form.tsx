@@ -324,7 +324,7 @@ export function UserAuthForm({
             disabled={passkeyButtonDisabled}
           />
           {!passkeySupported && (
-            <p className='text-muted-foreground text-xs'>
+            <p className='text-muted-foreground max-w-[65ch] text-xs'>
               {t('Passkey is not supported on this device.')}
             </p>
           )}
@@ -387,7 +387,7 @@ export function UserAuthForm({
                   <FormMessage />
                   <Link
                     to='/forgot-password'
-                    className='text-muted-foreground absolute end-0 -top-0.5 z-10 text-sm font-medium hover:opacity-75'
+                    className='text-muted-foreground absolute end-0 -top-0.5 z-10 text-sm font-medium underline-offset-4 hover:underline'
                   >
                     {t('Forgot password?')}
                   </Link>
@@ -398,7 +398,7 @@ export function UserAuthForm({
             {/* Submit Button */}
             <Button
               type='submit'
-              className='mt-2 w-full justify-center gap-2'
+              className='mt-2 min-h-11 h-11 w-full justify-center gap-2'
               disabled={isLoading}
             >
               {isLoading ? <Loader2 className='animate-spin' /> : <LogIn />}
@@ -446,6 +446,7 @@ export function UserAuthForm({
               <Button
                 type='button'
                 variant='outline'
+                className='min-h-11 h-11'
                 onClick={() => handleWeChatDialogChange(false)}
                 disabled={isWeChatSubmitting}
               >
@@ -459,12 +460,12 @@ export function UserAuthForm({
                   !wechatCode.trim() ||
                   (requiresLegalConsent && !agreedToLegal)
                 }
-                className='gap-2'
+                className='min-h-11 h-11 gap-2'
               >
                 {isWeChatSubmitting ? (
                   <Loader2 className='h-4 w-4 animate-spin' />
                 ) : null}
-                {t('Confirm')}
+                {t('Sign in')}
               </Button>
             </>
           }

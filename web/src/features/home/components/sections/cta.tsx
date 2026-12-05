@@ -48,14 +48,9 @@ export function CTA(props: CTAProps) {
             {t('your AI integration?')}
           </span>
         </h2>
-        <p className='text-muted-foreground mx-auto mt-4 max-w-md text-sm leading-relaxed md:text-base'>
-          {t(
-            'Deploy your own gateway and start routing requests through your configured upstream services.'
-          )}
-        </p>
-        <div className='mt-8 flex items-center justify-center gap-3'>
+        <div className='mt-6 flex flex-wrap items-center justify-center gap-3'>
           <Button
-            className='group h-10 rounded-lg px-5'
+            className='group min-h-11 h-11 rounded-lg px-5'
             render={<Link to='/sign-up' />}
           >
             {t('Get Started')}
@@ -63,7 +58,7 @@ export function CTA(props: CTAProps) {
           </Button>
           <Button
             variant='outline'
-            className='bg-background border-border hover:bg-secondary h-10 rounded-lg px-5'
+            className='bg-background border-border hover:bg-secondary min-h-11 h-11 rounded-lg px-5'
             render={<Link to='/pricing' />}
           >
             {t('View Pricing')}

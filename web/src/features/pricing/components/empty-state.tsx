@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { Search } from 'lucide-react'
+import { RefreshCw, RotateCcw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
@@ -25,34 +25,41 @@ export interface EmptyStateProps {
   searchQuery?: string
   hasActiveFilters: boolean
   onClearFilters: () => void
+  onRefresh?: () => void
 }
 
 export function EmptyState(props: EmptyStateProps) {
   const { t } = useTranslation()
   const hasSearch = Boolean(props.searchQuery?.trim())
 
+  let action: React.ReactNode = null
+  if (props.hasActiveFilters || hasSearch) {
+    action = (
+      <Button
+        variant='outline'
+        className='min-h-11 h-11 gap-2 px-4'
+        onClick={props.onClearFilters}
+      >
+        <RotateCcw className='size-4' />
+        {t('Clear all filters')}
+      </Button>
+    )
+  } else if (props.onRefresh) {
+    action = (
+      <Button
+        variant='outline'
+        className='min-h-11 h-11 gap-2 px-4'
+        onClick={props.onRefresh}
+      >
+        <RefreshCw className='size-4' />
+        {t('Reload models')}
+      </Button>
+    )
+  }
+
   return (
-    <div className='flex min-h-[320px] flex-col items-center justify-center rounded-lg border border-dashed px-6 py-12 text-center'>
-      <Search className='text-muted-foreground/40 mb-3 size-10' />
-
-      <h3 className='text-foreground mb-1 text-base font-semibold'>
-        {t('No models found')}
-      </h3>
-
-      <p className='text-muted-foreground mb-5 max-w-xs text-sm'>
-        {hasSearch
-          ? t(
-              'No results for "{{query}}". Try adjusting your search or filters.',
-              { query: props.searchQuery }
-            )
-          : t('No models match your current filters.')}
-      </p>
-
-      {(props.hasActiveFilters || hasSearch) && (
-        <Button variant='outline' size='sm' onClick={props.onClearFilters}>
-          {t('Clear all filters')}
-        </Button>
-      )}
+    <div className='flex min-h-[240px] flex-col items-center justify-center gap-3 rounded-lg border border-dashed px-6 py-12 text-center'>
+      {action}
     </div>
   )
 }

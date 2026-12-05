@@ -81,6 +81,42 @@ const customHomeAstryxOverrideStyles = `
     text-wrap: balance;
   }
 
+  p,
+  li,
+  [role='status'],
+  [role='alert'],
+  .card-description {
+    max-width: 65ch;
+  }
+
+  em,
+  i {
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  u,
+  ins {
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  a:not(.purchase-button):not(.iflink-button):not(.model-card) {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .purchase-button,
+  .iflink-button,
+  .model-card {
+    text-decoration: none;
+  }
+
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--if-signal, #15803d) !important;
+    outline-offset: 2px !important;
+  }
+
   .plan-price,
   .plan-price strong,
   .plan-price span,
@@ -157,7 +193,7 @@ const customHomeAstryxOverrideStyles = `
   [class*='beta-pill'] {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     background: var(--card, #ffffff) !important;
     border-color: var(--if-signal-border, rgba(21, 128, 61, 0.24)) !important;
   }
@@ -170,8 +206,8 @@ const customHomeAstryxOverrideStyles = `
   [class*='beta-badge']::before,
   [class*='beta-pill']::before {
     content: '';
-    width: 6px;
-    height: 6px;
+    width: 8px;
+    height: 8px;
     border-radius: 9999px;
     flex-shrink: 0;
     background: var(--if-signal, #15803d);
@@ -193,9 +229,8 @@ const customHomeAstryxOverrideStyles = `
       0 6px 20px -8px rgba(0, 0, 0, 0.06)
     ) !important;
     transition:
-      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 220ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+      transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 200ms ease !important;
   }
 
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -209,36 +244,20 @@ const customHomeAstryxOverrideStyles = `
     .model-card:hover,
     [class*='starter-card']:hover {
       transform: translateY(-2px);
-      box-shadow: var(
-        --if-card-shadow-hover,
-        0 2px 6px rgba(0, 0, 0, 0.05),
-        0 14px 30px -12px rgba(0, 0, 0, 0.1)
-      ) !important;
-      border-color: color-mix(
-        in srgb,
-        var(--foreground, #000000) 16%,
-        transparent
-      ) !important;
-    }
-
-    .plan-card--recommended:hover,
-    .pack-card--featured:hover {
-      border-color: color-mix(
-        in srgb,
-        var(--if-signal, #15803d) 42%,
-        transparent
-      ) !important;
     }
   }
 
   .plan-card--recommended,
   .pack-card--featured {
+    border-width: 2px !important;
     border-color: var(--if-signal-border, rgba(21, 128, 61, 0.24)) !important;
-    box-shadow: var(
-      --if-card-shadow,
-      0 1px 2px rgba(0, 0, 0, 0.03),
-      0 6px 20px -8px rgba(0, 0, 0, 0.06)
-    ) !important;
+    box-shadow:
+      inset 0 4px 0 var(--if-signal, #15803d),
+      var(
+        --if-card-shadow,
+        0 1px 2px rgba(0, 0, 0, 0.03),
+        0 6px 20px -8px rgba(0, 0, 0, 0.06)
+      ) !important;
   }
 
   .plan-card--recommended .badge,
@@ -247,7 +266,7 @@ const customHomeAstryxOverrideStyles = `
   .pack-card--featured .badge--accent {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     background: var(--if-signal-soft, rgba(21, 128, 61, 0.1)) !important;
     color: var(--foreground, #000000) !important;
     border-color: var(--if-signal-border, rgba(21, 128, 61, 0.24)) !important;
@@ -258,15 +277,31 @@ const customHomeAstryxOverrideStyles = `
   .pack-card--featured .badge::before,
   .pack-card--featured .badge--accent::before {
     content: '';
-    width: 6px;
-    height: 6px;
+    width: 8px;
+    height: 8px;
     border-radius: 9999px;
     flex-shrink: 0;
     background: var(--if-signal, #15803d);
   }
 
+  .purchase-button,
+  .iflink-button,
+  .model-card,
+  a[data-payment-product-id],
+  button {
+    min-height: 44px;
+    transition:
+      transform 160ms ease,
+      opacity 160ms ease !important;
+  }
+
   .purchase-button--active,
   .iflink-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 16px;
     background: var(--primary, #1b1b1b) !important;
     color: var(--primary-foreground, #ffffff) !important;
     border-color: var(--primary, #1b1b1b) !important;
@@ -275,6 +310,34 @@ const customHomeAstryxOverrideStyles = `
   .purchase-button--active:hover,
   .iflink-button:hover {
     opacity: 0.9;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .purchase-button:not(:disabled):active,
+    .iflink-button:not(:disabled):active,
+    button:not(:disabled):active,
+    a[data-payment-product-id]:active,
+    .model-card:active {
+      transform: scale(0.96);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  .storefront-status {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    max-width: 65ch;
   }
 
   .bigfish-pack-art {

@@ -18,6 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useNavigate } from '@tanstack/react-router'
 import {
+  AlertCircle,
   BookOpenCheck,
   CheckCircle2,
   Clock3,
@@ -116,25 +117,35 @@ function keyProvisioningLabel(
 function orderState(order: SubscriptionOrderStatus): {
   label: string
   tone: string
+  kind: 'error' | 'pending' | 'success'
 } {
   if (order.status === 'paid_review') {
     return {
       label: 'Payment received; awaiting compensation review',
       tone: 'text-destructive',
+      kind: 'error',
     }
   }
   if (order.status !== 'success') {
     return order.status === 'pending'
-      ? { label: '等待支付', tone: 'text-amber-600' }
-      : { label: '订单未完成', tone: 'text-muted-foreground' }
+      ? { label: '等待支付', tone: 'text-amber-600', kind: 'pending' }
+      : { label: '订单未完成', tone: 'text-muted-foreground', kind: 'pending' }
   }
   if (order.provisioning_status === 'provisioned') {
-    return { label: '权益与 Key 已到账', tone: 'text-emerald-600' }
+    return {
+      label: '权益与 Key 已到账',
+      tone: 'text-emerald-600',
+      kind: 'success',
+    }
   }
   if (order.provisioning_status === 'failed') {
-    return { label: '到账异常，等待恢复', tone: 'text-destructive' }
+    return {
+      label: '到账异常，等待恢复',
+      tone: 'text-destructive',
+      kind: 'error',
+    }
   }
-  return { label: '已支付，正在配置 Key', tone: 'text-amber-600' }
+  return { label: '已支付，正在配置 Key', tone: 'text-amber-600', kind: 'pending' }
 }
 
 export function TrafficPacks({
@@ -177,7 +188,9 @@ export function TrafficPacks({
       setTokens((tokenRes.data?.items || []) as ApiKey[])
       setOrders(orderRes.data || [])
     } catch {
-      setError('商品与权益数据加载失败，请稍后重试。')
+      setError(
+        '商品与权益数据加载失败：无法连接账户与商品接口，或当前网络不稳定。请检查网络后点击“刷新状态”重试。'
+      )
     } finally {
       setLoading(false)
     }
@@ -276,14 +289,22 @@ export function TrafficPacks({
         [tokenId]: ensureApiKeyPrefix(key),
       }))
     } catch {
-      toast.error('读取 Key 失败，请稍后重试')
+      toast.error(
+        '读取专属 Key 失败：接口暂未返回密钥数据。请点击“查看 Key”重试，或刷新页面后再试。'
+      )
     } finally {
       setKeyBusy(null)
     }
   }
 
   const rotateKey = async (tokenId: number) => {
-    if (!window.confirm('轮换后旧 Key 会立即失效，是否继续？')) return
+    if (
+      !window.confirm(
+        '轮换后旧 Key 会立即失效，客户端需同步更换新 Key。确认立即轮换？'
+      )
+    ) {
+      return
+    }
     setKeyBusy(tokenId)
     try {
       const response = await rotateEntitlementToken(tokenId)
@@ -295,18 +316,22 @@ export function TrafficPacks({
       }))
       toast.success('专属 Key 已安全轮换')
     } catch {
-      toast.error('Key 轮换失败，请稍后重试')
+      toast.error(
+        '轮换专属 Key 失败：服务端暂未完成密钥更新，原 Key 仍可能有效。请稍后重新点击“轮换 Key”。'
+      )
     } finally {
       setKeyBusy(null)
     }
   }
 
-  const copy = async (value: string) => {
+  const copy = async (value: string, successLabel = 'Key 已复制') => {
     try {
       await navigator.clipboard.writeText(value)
-      toast.success('Key 已复制')
+      toast.success(successLabel)
     } catch {
-      toast.error('复制失败，请手动选择')
+      toast.error(
+        '复制失败：浏览器未授予剪贴板权限。请手动选中文本后按 Ctrl+C / Cmd+C 复制。'
+      )
     }
   }
 
@@ -314,36 +339,11 @@ export function TrafficPacks({
     <SectionPageLayout>
       <SectionPageLayout.Title>{title}</SectionPageLayout.Title>
       <SectionPageLayout.Content>
-        <div className='mx-auto flex w-full max-w-7xl flex-col gap-5 pb-8'>
-          <Card>
-            <CardContent className='flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5'>
-              <div>
-                <p className='font-medium'>
-                  {t(
-                    'Each purchase has its own quota, validity period and dedicated API key.'
-                  )}
-                </p>
-                <p className='text-muted-foreground mt-1 text-sm'>
-                  {t(
-                    'Quota, supported models and wallet overflow follow each product configuration.'
-                  )}
-                </p>
-              </div>
-              <Button
-                variant='outline'
-                onClick={() => void loadData()}
-                className='whitespace-nowrap'
-              >
-                <RefreshCw className='mr-2 h-4 w-4' />
-                刷新状态
-              </Button>
-            </CardContent>
-          </Card>
-
+        <div className='mx-auto flex w-full max-w-7xl flex-col gap-6 pb-8'>
           {returnedTradeNo && unresolvedOrders.length > 0 && (
             <Alert>
               <Loader2 className='h-4 w-4 animate-spin' />
-              <AlertDescription>
+              <AlertDescription className='max-w-[65ch]'>
                 正在确认支付与 Key 配置状态。只有显示“权益与 Key
                 已到账”后才算完成。
               </AlertDescription>
@@ -352,25 +352,38 @@ export function TrafficPacks({
 
           {error && (
             <Alert variant='destructive'>
-              <AlertDescription>{error}</AlertDescription>
+              <AlertCircle className='h-4 w-4' />
+              <AlertDescription className='flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between'>
+                <span className='max-w-[65ch]'>{error}</span>
+                <Button
+                  type='button'
+                  variant='outline'
+                  className='min-h-11 h-11 shrink-0 whitespace-nowrap'
+                  onClick={() => void loadData()}
+                >
+                  <RefreshCw className='mr-2 h-4 w-4' />
+                  重试加载
+                </Button>
+              </AlertDescription>
             </Alert>
           )}
 
-          <section>
-            <div className='mb-3 flex items-end justify-between gap-3'>
-              <div>
-                <h2 className='text-lg font-semibold'>可购买商品</h2>
-                <p className='text-muted-foreground text-sm'>
-                  {t(
-                    'Products, prices and benefits come from the administrator configuration.'
-                  )}
-                </p>
-              </div>
+          <section id='available-plans'>
+            <div className='mb-4 flex flex-wrap items-center justify-between gap-3'>
+              <h2 className='text-lg font-semibold'>可购买商品</h2>
+              <Button
+                variant='outline'
+                onClick={() => void loadData()}
+                className='min-h-11 h-11 whitespace-nowrap'
+              >
+                <RefreshCw className='mr-2 h-4 w-4' />
+                刷新状态
+              </Button>
             </div>
             {(() => {
               if (loading) {
                 return (
-                  <div className='grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3'>
+                  <div className='grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3'>
                     {['a', 'b', 'c'].map((key) => (
                       <Skeleton key={key} className='h-64 rounded-xl' />
                     ))}
@@ -380,14 +393,29 @@ export function TrafficPacks({
               if (plans.length === 0) {
                 return (
                   <Card>
-                    <CardContent className='text-muted-foreground py-10 text-center text-sm'>
-                      当前没有通过价格与成本配置校验的可售商品。
+                    <CardContent className='flex flex-wrap items-center justify-center gap-3 py-10'>
+                      <Button
+                        type='button'
+                        variant='outline'
+                        className='min-h-11 h-11'
+                        onClick={() => void loadData()}
+                      >
+                        <RefreshCw className='mr-2 h-4 w-4' />
+                        刷新商品列表
+                      </Button>
+                      <Button
+                        type='button'
+                        className='min-h-11 h-11'
+                        onClick={() => void navigate({ to: '/pricing' })}
+                      >
+                        查看定价
+                      </Button>
                     </CardContent>
                   </Card>
                 )
               }
               return (
-                <div className='grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3'>
+                <div className='grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3'>
                   {plans.map((item) => {
                     const plan = item.plan
                     const display = parseProductDisplay(plan.display_metadata)
@@ -428,15 +456,11 @@ export function TrafficPacks({
                         key={plan.id}
                         className={cn(
                           'relative overflow-hidden',
-                          isRecommended && 'border-primary shadow-sm',
+                          isRecommended &&
+                            'border-2 border-[var(--if-signal-border)] shadow-sm',
                           !plan.enabled && 'opacity-60'
                         )}
                       >
-                        {isRecommended && (
-                          <div className='bg-primary text-primary-foreground absolute top-0 right-0 rounded-bl-lg px-3 py-1 text-xs font-medium'>
-                            主推
-                          </div>
-                        )}
                         {display.image && (
                           <img
                             src={display.image}
@@ -456,16 +480,11 @@ export function TrafficPacks({
                               {getProductDisplayName(plan)}
                             </CardTitle>
                           </div>
-                          <CardDescription>{plan.subtitle}</CardDescription>
-                          {!!display.badges?.length && (
-                            <div className='flex flex-wrap gap-2'>
-                              {display.badges.map((label) => (
-                                <Badge key={label} variant='secondary'>
-                                  {label}
-                                </Badge>
-                              ))}
-                            </div>
-                          )}
+                          {plan.subtitle?.trim() ? (
+                            <CardDescription className='max-w-[65ch]'>
+                              {plan.subtitle}
+                            </CardDescription>
+                          ) : null}
                         </CardHeader>
                         <CardContent className='space-y-4'>
                           <div>
@@ -474,7 +493,7 @@ export function TrafficPacks({
                                 {display.reference_price}
                               </p>
                             )}
-                            <span className='text-3xl font-semibold'>
+                            <span className='text-3xl font-semibold tabular-nums'>
                               {plan.currency === 'CNY' ? '¥' : '$'}
                               {plan.price_amount.toFixed(2)}
                             </span>
@@ -491,7 +510,7 @@ export function TrafficPacks({
                             </span>
                           </div>
                           {computePoints ? (
-                            <div className='bg-muted/40 rounded-md border px-3 py-2.5'>
+                            <div className='bg-muted/40 rounded-md border px-3 py-3'>
                               <p className='text-muted-foreground text-xs'>
                                 {t('Total compute points')}
                               </p>
@@ -516,7 +535,9 @@ export function TrafficPacks({
                               {keyProvisioningLabel(isMonthly, isClassroom)}
                             </p>
                             {display.benefits?.map((benefit) => (
-                              <p key={benefit}>{benefit}</p>
+                              <p key={benefit} className='max-w-[65ch]'>
+                                {benefit}
+                              </p>
                             ))}
                             {plan.course_eligible && (
                               <p className='flex items-center gap-2'>
@@ -530,7 +551,7 @@ export function TrafficPacks({
                             billingMultipliers={billingMultipliers}
                           />
                           <Button
-                            className='w-full whitespace-nowrap'
+                            className='min-h-11 h-11 w-full whitespace-nowrap'
                             disabled={disabled}
                             onClick={() =>
                               void navigate({
@@ -556,6 +577,12 @@ export function TrafficPacks({
               <div className='space-y-2'>
                 {unresolvedOrders.map((order) => {
                   const state = orderState(order)
+                  let stateIcon = <Clock3 className='h-4 w-4 shrink-0' />
+                  if (state.kind === 'error') {
+                    stateIcon = <AlertCircle className='h-4 w-4 shrink-0' />
+                  } else if (state.kind === 'success') {
+                    stateIcon = <CheckCircle2 className='h-4 w-4 shrink-0' />
+                  }
                   return (
                     <Card key={order.trade_no}>
                       <CardContent className='flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between'>
@@ -568,7 +595,13 @@ export function TrafficPacks({
                               : '新购'}
                           </p>
                         </div>
-                        <span className={cn('text-sm font-medium', state.tone)}>
+                        <span
+                          className={cn(
+                            'inline-flex items-center gap-1.5 text-sm font-medium',
+                            state.tone
+                          )}
+                        >
+                          {stateIcon}
                           {t(state.label)}
                         </span>
                       </CardContent>
@@ -585,8 +618,37 @@ export function TrafficPacks({
             </h2>
             {!loading && subscriptions.length === 0 ? (
               <Card>
-                <CardContent className='text-muted-foreground py-10 text-center text-sm'>
-                  暂无权益实例。购买成功并完成 Key 配置后会显示在这里。
+                <CardContent className='flex flex-wrap items-center justify-center gap-3 py-10'>
+                  {plans.length > 0 ? (
+                    <Button
+                      type='button'
+                      className='min-h-11 h-11'
+                      onClick={() =>
+                        document
+                          .querySelector('#available-plans')
+                          ?.scrollIntoView({ behavior: 'smooth' })
+                      }
+                    >
+                      选购商品
+                    </Button>
+                  ) : (
+                    <Button
+                      type='button'
+                      className='min-h-11 h-11'
+                      onClick={() => void navigate({ to: '/pricing' })}
+                    >
+                      查看定价
+                    </Button>
+                  )}
+                  <Button
+                    type='button'
+                    variant='outline'
+                    className='min-h-11 h-11'
+                    onClick={() => void loadData()}
+                  >
+                    <RefreshCw className='mr-2 h-4 w-4' />
+                    刷新状态
+                  </Button>
                 </CardContent>
               </Card>
             ) : (
@@ -613,14 +675,14 @@ export function TrafficPacks({
                   const isActive =
                     sub.status === 'active' && sub.end_time > Date.now() / 1000
                   let keyContent = (
-                    <p className='text-muted-foreground text-sm'>
+                    <p className='text-muted-foreground max-w-[65ch] text-sm'>
                       该实例已结束。
                     </p>
                   )
                   if (isActive && !token) {
                     keyContent = (
-                      <p className='flex items-center gap-2 text-sm text-amber-600'>
-                        <Clock3 className='h-4 w-4' />
+                      <p className='flex max-w-[65ch] items-center gap-2 text-sm text-amber-600'>
+                        <Clock3 className='h-4 w-4 shrink-0' />
                         正在恢复 Key 配置，请刷新状态。不要手动创建共享 Key。
                       </p>
                     )
@@ -630,40 +692,40 @@ export function TrafficPacks({
                         <code className='bg-muted min-w-0 flex-1 truncate rounded-md px-3 py-2 text-xs'>
                           {revealed || token.key || 'sk-********'}
                         </code>
-                        <div className='flex gap-2'>
+                        <div className='flex flex-wrap gap-2'>
                           <Button
                             size='sm'
                             variant='outline'
                             disabled={keyBusy === token.id}
                             onClick={() => void revealKey(token.id)}
-                            className='whitespace-nowrap'
+                            className='min-h-11 h-11 whitespace-nowrap px-3'
                           >
                             {keyBusy === token.id ? (
                               <Loader2 className='mr-1 h-4 w-4 animate-spin' />
                             ) : (
                               <KeyRound className='mr-1 h-4 w-4' />
                             )}
-                            查看
+                            查看 Key
                           </Button>
                           <Button
                             size='sm'
                             variant='outline'
                             disabled={!revealed}
                             onClick={() => revealed && void copy(revealed)}
-                            className='whitespace-nowrap'
+                            className='min-h-11 h-11 whitespace-nowrap px-3'
                           >
                             <Copy className='mr-1 h-4 w-4' />
-                            复制
+                            复制 Key
                           </Button>
                           <Button
                             size='sm'
                             variant='outline'
                             disabled={keyBusy === token.id}
                             onClick={() => void rotateKey(token.id)}
-                            className='whitespace-nowrap'
+                            className='min-h-11 h-11 whitespace-nowrap px-3'
                           >
                             <RefreshCw className='mr-1 h-4 w-4' />
-                            轮换
+                            轮换 Key
                           </Button>
                         </div>
                       </div>
@@ -684,7 +746,15 @@ export function TrafficPacks({
                               实例 #{sub.id} · {productLabel(sub.product_type)}
                             </CardDescription>
                           </div>
-                          <Badge variant={isActive ? 'default' : 'secondary'}>
+                          <Badge
+                            variant={isActive ? 'default' : 'secondary'}
+                            className='inline-flex items-center gap-1.5'
+                          >
+                            {isActive ? (
+                              <CheckCircle2 className='h-3.5 w-3.5' />
+                            ) : (
+                              <Clock3 className='h-3.5 w-3.5' />
+                            )}
                             {isActive ? '使用中' : '已结束'}
                           </Badge>
                         </div>
@@ -702,7 +772,7 @@ export function TrafficPacks({
                                 ? t('Remaining compute points')
                                 : t('Remaining cycle benefit')}
                             </p>
-                            <p className='mt-1 font-medium'>
+                            <p className='mt-1 font-medium tabular-nums'>
                               {showComputePoints
                                 ? formatQuotaAsComputePoints(remaining)
                                 : `¥${remainingValue.toFixed(2)}`}
@@ -713,7 +783,7 @@ export function TrafficPacks({
                               <p className='text-muted-foreground text-xs'>
                                 {t('Total compute points')}
                               </p>
-                              <p className='mt-1 font-medium'>
+                              <p className='mt-1 font-medium tabular-nums'>
                                 {formatQuotaAsComputePoints(total)}
                               </p>
                             </div>
@@ -722,7 +792,7 @@ export function TrafficPacks({
                             <p className='text-muted-foreground text-xs'>
                               当前周期
                             </p>
-                            <p className='mt-1 font-medium'>
+                            <p className='mt-1 font-medium tabular-nums'>
                               {formatDate(sub.start_time)} 至{' '}
                               {formatDate(sub.end_time)}
                             </p>
@@ -731,7 +801,7 @@ export function TrafficPacks({
                             <p className='text-muted-foreground text-xs'>
                               扣费倍率
                             </p>
-                            <p className='mt-1 font-medium'>
+                            <p className='mt-1 font-medium tabular-nums'>
                               {Object.keys(billingMultipliers).length > 0
                                 ? '按模型计价'
                                 : `${t('Versioned base price')} ×${Number(
@@ -742,7 +812,7 @@ export function TrafficPacks({
                         </div>
                         <div>
                           <div className='mb-2 flex items-center justify-between text-xs'>
-                            <span className='text-muted-foreground'>
+                            <span className='text-muted-foreground tabular-nums'>
                               {t('Used {{used}} · Remaining {{remaining}}', {
                                 used: showComputePoints
                                   ? formatQuotaAsComputePoints(used)
@@ -752,13 +822,15 @@ export function TrafficPacks({
                                   : formatQuota(remaining),
                               })}
                             </span>
-                            <span>{usage.toFixed(1)}%</span>
+                            <span className='tabular-nums'>
+                              {usage.toFixed(1)}%
+                            </span>
                           </div>
                           <Progress value={usage} className='h-2' />
                         </div>
                         {sub.course_eligible && (
                           <p className='flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400'>
-                            <BookOpenCheck className='h-4 w-4' />
+                            <BookOpenCheck className='h-4 w-4 shrink-0' />
                             首期基础课程资格已记录，套餐到期后仍保留
                           </p>
                         )}
@@ -787,13 +859,29 @@ export function TrafficPacks({
             )}
           </section>
 
-          <Alert>
-            <CheckCircle2 className='h-4 w-4' />
-            <AlertDescription>
-              API Base URL：{window.location.origin}/v1。调用时请选择对应实例的
-              Key。
-            </AlertDescription>
-          </Alert>
+          <Card>
+            <CardContent className='flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between'>
+              <div className='flex min-w-0 items-center gap-2 text-sm'>
+                <span className='text-muted-foreground shrink-0'>
+                  API Base URL
+                </span>
+                <code className='bg-muted truncate rounded-md px-2 py-1 text-xs'>
+                  {window.location.origin}/v1
+                </code>
+              </div>
+              <Button
+                type='button'
+                variant='outline'
+                className='min-h-11 h-11 shrink-0 whitespace-nowrap'
+                onClick={() =>
+                  void copy(`${window.location.origin}/v1`, '接口地址已复制')
+                }
+              >
+                <Copy className='mr-2 h-4 w-4' />
+                复制接口地址
+              </Button>
+            </CardContent>
+          </Card>
         </div>
       </SectionPageLayout.Content>
     </SectionPageLayout>

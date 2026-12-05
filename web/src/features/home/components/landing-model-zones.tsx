@@ -42,11 +42,24 @@ export function LandingModelZones(props: {
     createPortal(
       <>
         {catalog.isError && (
-          <p role='status'>{t('Models are temporarily unavailable')}</p>
+          <div className='storefront-status' role='alert'>
+            <p>{t('Models are temporarily unavailable')}</p>
+            <button
+              type='button'
+              className='iflink-button'
+              onClick={() => void catalog.refetch()}
+            >
+              {t('Retry loading')}
+            </button>
+          </div>
         )}
         {catalog.isPending && <p role='status'>{t('Loading...')}</p>}
         {catalog.isSuccess && catalog.data.length === 0 && (
-          <p role='status'>{t('No models available')}</p>
+          <div className='storefront-status'>
+            <a className='iflink-button' href='/pricing'>
+              {t('View Pricing')}
+            </a>
+          </div>
         )}
         {!catalog.isError &&
           catalog.data?.map((model) => (
@@ -60,9 +73,7 @@ export function LandingModelZones(props: {
               </span>
               <span>
                 <strong>{model.model_name}</strong>
-                <small>
-                  {model.description || t('View current prices and access')}
-                </small>
+                {model.description ? <small>{model.description}</small> : null}
               </span>
             </a>
           ))}

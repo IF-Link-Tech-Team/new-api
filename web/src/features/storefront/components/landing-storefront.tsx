@@ -38,20 +38,6 @@ import {
 import { readStorefrontMounts } from '../lib/storefront-mounts'
 import type { StorefrontCatalogItem, StorefrontMount } from '../types'
 
-function StorefrontBadges(props: { item: StorefrontCatalogItem }) {
-  const badges = props.item.display_metadata.badges ?? []
-  if (badges.length === 0) return null
-  return (
-    <div className='card-badges'>
-      {badges.map((badge) => (
-        <span key={badge.label} className={`badge badge--${badge.tone}`}>
-          {badge.label}
-        </span>
-      ))}
-    </div>
-  )
-}
-
 function StorefrontAction(props: {
   item: StorefrontCatalogItem
   activeClassName: string
@@ -155,9 +141,10 @@ function StorefrontPlanCard(props: { item: StorefrontCatalogItem }) {
         metadata.recommended ? 'plan-card plan-card--recommended' : 'plan-card'
       }
     >
-      <StorefrontBadges item={item} />
       <h3>{item.title}</h3>
-      <p className='card-description'>{item.subtitle}</p>
+      {item.subtitle.trim() ? (
+        <p className='card-description'>{item.subtitle}</p>
+      ) : null}
       <p className='plan-price'>
         <strong>
           {formatStorefrontPrice(item.price_amount, item.currency)}
@@ -185,9 +172,10 @@ function StorefrontPackCard(props: { item: StorefrontCatalogItem }) {
         metadata.featured ? 'pack-card pack-card--featured' : 'pack-card'
       }
     >
-      <StorefrontBadges item={item} />
       <h3>{item.title}</h3>
-      <p className='card-description'>{item.subtitle}</p>
+      {item.subtitle.trim() ? (
+        <p className='card-description'>{item.subtitle}</p>
+      ) : null}
       <StorefrontProductFacts item={item} />
       <div className='pack-price'>
         <strong>
@@ -242,8 +230,8 @@ function BigfishArtFallback(props: { item: StorefrontCatalogItem }) {
         justifyContent: 'center',
         gap: '12px',
         width: '100%',
-        minHeight: '164px',
-        padding: '22px 18px',
+        minHeight: '168px',
+        padding: '24px 16px',
         borderRadius: '12px',
         backgroundColor: 'var(--muted, #e8e8e8)',
         backgroundImage:
@@ -329,7 +317,7 @@ function BigfishArtFallback(props: { item: StorefrontCatalogItem }) {
           justifyContent: 'center',
           width: '48px',
           height: '48px',
-          borderRadius: '14px',
+          borderRadius: '12px',
           background: 'var(--card, #ffffff)',
           border: '1px solid var(--border, rgba(0, 0, 0, 0.08))',
           boxShadow:
@@ -368,7 +356,7 @@ function BigfishArtFallback(props: { item: StorefrontCatalogItem }) {
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: '5px',
+          gap: '4px',
           maxWidth: '100%',
         }}
       >
@@ -376,8 +364,8 @@ function BigfishArtFallback(props: { item: StorefrontCatalogItem }) {
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '6px',
-            padding: '3px 10px',
+            gap: '8px',
+            padding: '4px 12px',
             borderRadius: '9999px',
             background: 'var(--card, #ffffff)',
             border:
@@ -394,12 +382,12 @@ function BigfishArtFallback(props: { item: StorefrontCatalogItem }) {
           <span
             aria-hidden='true'
             style={{
-              width: '6px',
-              height: '6px',
+              width: '8px',
+              height: '8px',
               borderRadius: '9999px',
               background: 'var(--if-signal, #15803d)',
               boxShadow:
-                '0 0 0 2.5px var(--if-signal-soft, rgba(21, 128, 61, 0.1))',
+                '0 0 0 2px var(--if-signal-soft, rgba(21, 128, 61, 0.1))',
               flexShrink: 0,
             }}
           />
@@ -459,7 +447,9 @@ function StorefrontZonePackCard(props: { item: StorefrontCatalogItem }) {
         {price}
         <span> / {t('One-time')}</span>
       </p>
-      <p className='card-description'>{item.subtitle}</p>
+      {item.subtitle.trim() ? (
+        <p className='card-description'>{item.subtitle}</p>
+      ) : null}
       <StorefrontProductFacts item={item} />
       <StorefrontAction
         item={item}
@@ -533,12 +523,33 @@ export function LandingStorefront(props: {
   const items = catalog.data ?? []
   return mounts.map((mount, index) => {
     const cards = storefrontCards(mount, items)
-    let status = ''
-    if (catalog.isError) status = t('Products are temporarily unavailable')
-    else if (catalog.isPending) status = t('Loading...')
-    else if (cards.length === 0) status = t('No products available')
+    let content: React.ReactNode = cards
+    if (catalog.isError) {
+      content = (
+        <div className='storefront-status' role='alert'>
+          <p>{t('Products are temporarily unavailable')}</p>
+          <button
+            type='button'
+            className='iflink-button'
+            onClick={() => void catalog.refetch()}
+          >
+            {t('Retry loading')}
+          </button>
+        </div>
+      )
+    } else if (catalog.isPending) {
+      content = <p role='status'>{t('Loading...')}</p>
+    } else if (cards.length === 0) {
+      content = (
+        <div className='storefront-status'>
+          <a className='iflink-button' href='/pricing'>
+            {t('View Pricing')}
+          </a>
+        </div>
+      )
+    }
     return createPortal(
-      status ? <p role='status'>{status}</p> : cards,
+      content,
       mount.element,
       `${mount.kind}-${mount.zone ?? ''}-${index}`
     )

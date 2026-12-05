@@ -202,11 +202,13 @@ test('anonymous visitors get live plan cards and disabled preview drafts', async
     'preview drafts must not expose a checkout link'
   )
 
-  // No traffic-pack mounts matched; show the catalog empty state.
+  // No traffic-pack mounts matched; show the action-only catalog empty state.
   const packsMount = shadow.querySelector('[data-storefront="packs"]')
   assert.ok(packsMount)
   assert.equal(packsMount.querySelector('.pack-card'), null)
-  assert.match(packsMount.textContent || '', /No products available/)
+  const pricingLink = packsMount.querySelector('a[href="/pricing"]')
+  assert.ok(pricingLink)
+  assert.equal(pricingLink.textContent, 'View Pricing')
 })
 
 test('a shadow portal buy click starts checkout once and a later click still works', async () => {

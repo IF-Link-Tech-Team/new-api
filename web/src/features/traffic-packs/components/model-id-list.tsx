@@ -33,7 +33,7 @@ export function ModelIdList({
           return (
             <div
               key={model}
-              className='bg-muted/40 flex min-w-0 items-center gap-2 rounded-md border px-2.5 py-2'
+              className='bg-muted/40 flex min-w-0 items-center gap-2 rounded-md border px-3 py-2'
             >
               <code className='min-w-0 flex-1 text-xs font-medium break-all sm:text-sm'>
                 {model}
@@ -45,13 +45,13 @@ export function ModelIdList({
               ) : null}
               <CopyButton
                 value={model}
-                className='h-10 w-10 sm:h-8 sm:w-8'
+                className='min-h-11 min-w-11 h-11 w-11'
                 iconClassName='h-4 w-4'
                 tooltip='复制模型 ID'
                 successTooltip='模型 ID 已复制'
                 notify
                 successMessage='模型 ID 已复制'
-                errorMessage='复制模型 ID 失败'
+                errorMessage='复制模型 ID 失败：浏览器未授予剪贴板权限。请手动选中模型 ID 复制。'
                 aria-label={`复制模型 ID ${model}`}
               />
             </div>

@@ -16,11 +16,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { AlertCircle, RefreshCw } from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { PublicLayout } from '@/components/layout'
 import { PageTransition } from '@/components/page-transition'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
 
 import {
   LoadingSkeleton,
@@ -50,6 +53,8 @@ export function Pricing() {
     endpointMap,
     autoGroups,
     isLoading,
+    error,
+    refetch,
     priceRate,
     usdExchangeRate,
   } = usePricingData()
@@ -111,12 +116,35 @@ export function Pricing() {
   }, [clearFilters, clearSearch])
 
   const renderPricingContent = () => {
+    if (error) {
+      return (
+        <Alert variant='destructive' className='p-4'>
+          <AlertCircle className='size-4' />
+          <AlertDescription className='flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between'>
+            <span className='max-w-[65ch]'>
+              {t('Pricing failed to load')}
+            </span>
+            <Button
+              type='button'
+              variant='outline'
+              className='min-h-11 h-11 shrink-0 gap-2'
+              onClick={() => void refetch()}
+            >
+              <RefreshCw className='size-4' />
+              {t('Retry loading')}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )
+    }
+
     if (filteredModels.length === 0) {
       return (
         <EmptyState
           searchQuery={searchInput}
           hasActiveFilters={hasActiveFilters}
           onClearFilters={handleClearAll}
+          onRefresh={() => void refetch()}
         />
       )
     }
@@ -162,20 +190,10 @@ export function Pricing() {
     <PublicLayout showMainContainer={false}>
       <div className='relative'>
         <PageTransition className='relative mx-auto w-full max-w-[1800px] px-3 pt-16 pb-8 sm:px-6 sm:pt-20 sm:pb-10 xl:px-8'>
-          <header className='mx-auto mb-5 max-w-3xl pt-5 text-center sm:mb-10 sm:pt-10'>
+          <header className='mx-auto mb-6 max-w-3xl pt-6 text-center sm:mb-8 sm:pt-8'>
             <h1 className='text-[clamp(2rem,5.5vw,3.5rem)] leading-[1.15] font-bold tracking-tight'>
               {t('Model Square')}
             </h1>
-            <p className='text-muted-foreground/80 mt-3 text-sm sm:mt-4 sm:text-base'>
-              {t('This site currently has {{count}} models enabled', {
-                count: models?.length || 0,
-              })}
-            </p>
-            <p className='text-muted-foreground/60 mx-auto mt-2 max-w-2xl text-xs leading-relaxed sm:text-sm'>
-              {t(
-                'Discover curated AI models, compare pricing and capabilities, and choose the right model for every scenario.'
-              )}
-            </p>
             <SearchBar
               value={searchInput}
               onChange={setSearchInput}

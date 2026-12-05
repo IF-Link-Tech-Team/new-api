@@ -52,10 +52,7 @@ export function HowItWorks() {
   return (
     <section className='border-border relative z-10 border-t px-6 py-24 md:py-28'>
       <div className='mx-auto max-w-6xl'>
-        <AnimateInView className='mb-14 text-center md:mb-16'>
-          <p className='text-muted-foreground mb-3 text-xs font-medium tracking-widest uppercase'>
-            {t('How It Works')}
-          </p>
+        <AnimateInView className='mb-12 text-center md:mb-14'>
           <h2 className='text-foreground text-2xl font-semibold tracking-tight md:text-3xl'>
             {t('Three steps to get started')}
           </h2>

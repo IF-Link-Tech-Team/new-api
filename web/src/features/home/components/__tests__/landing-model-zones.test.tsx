@@ -110,9 +110,13 @@ test('failed refresh and an empty catalog show an explicit state instead of stal
     assert.equal(shadow.querySelectorAll('.model-card').length, 0)
   )
   assert.match(shadow.textContent || '', /Models are temporarily unavailable/)
+  assert.ok(shadow.querySelector('button'))
   response = { success: true, data: [] }
   await client.refetchQueries({ queryKey: ['storefront-models'] })
   await waitFor(() =>
-    assert.match(shadow.textContent || '', /No models available/)
+    assert.equal(
+      shadow.querySelector('a[href="/pricing"]')?.textContent,
+      'View Pricing'
+    )
   )
 })

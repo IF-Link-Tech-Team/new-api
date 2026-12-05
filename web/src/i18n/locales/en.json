@@ -7743,6 +7743,10 @@
     "Older versions": "Older versions",
     "Latest versions": "Latest versions",
     "IF.Link Ecosystem": "IF.Link Ecosystem",
-    "Switch across IF.Link ecosystem services": "Switch across IF.Link ecosystem services"
+    "Switch across IF.Link ecosystem services": "Switch across IF.Link ecosystem services",
+    "View Docs": "View Docs",
+    "Retry loading": "Retry loading",
+    "Reload models": "Reload models",
+    "Pricing failed to load": "Model pricing failed to load because the pricing service could not be reached. Check your connection and select Retry loading."
   }
 }
