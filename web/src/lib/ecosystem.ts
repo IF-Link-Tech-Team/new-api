@@ -63,7 +63,11 @@ export function rewriteUrlForEnvironment(
       return parsed.toString()
     }
     if (targetHost === 'seu.wiki' || targetHost === 'www.seu.wiki') {
-      parsed.hostname = `wiki.${PREVIEW_ROOT_DOMAIN}`
+      parsed.hostname = `seu.${PREVIEW_ROOT_DOMAIN}`
+      return parsed.toString()
+    }
+    if (targetHost === 'forum.seu.wiki') {
+      parsed.hostname = `seu-forum.${PREVIEW_ROOT_DOMAIN}`
       return parsed.toString()
     }
     if (targetHost.endsWith('.seu.wiki')) {
@@ -105,60 +109,60 @@ interface RawEcosystemSite {
 const DEFAULT_ECOSYSTEM_SITES: readonly RawEcosystemSite[] = [
   {
     id: 'portal',
-    name: 'IF.Link',
-    description: '生态主页与导航',
+    name: 'IF.Link 官网',
+    description: '生态主页与品牌动态',
     prodUrl: 'https://iflink.tech/',
     previewUrl: 'https://dev.w33d.xyz/',
   },
   {
-    id: 'token',
-    name: '词来 Token',
-    description: 'AI 模型 API 网关',
-    prodUrl: 'https://token.iflink.tech/',
-    previewUrl: 'https://token.dev.w33d.xyz/',
-    current: true,
+    id: 'forum',
+    name: 'IF.Base 社区',
+    description: '讨论分享与组队广场',
+    prodUrl: 'https://forum.iflink.tech/',
+    previewUrl: 'https://forum.dev.w33d.xyz/',
   },
   {
     id: 'accounts',
-    name: 'IF.Accounts',
-    description: '统一账号与认证中心',
+    name: '统一账号',
+    description: '一账通行与个人主页',
     prodUrl: 'https://accounts.iflink.tech/',
     previewUrl: 'https://accounts.dev.w33d.xyz/',
   },
   {
     id: 'wiki',
-    name: 'SEU.Wiki',
-    description: '东大校园知识库',
+    name: 'SEU Wiki',
+    description: '东大校园信息广场',
     prodUrl: 'https://seu.wiki/',
-    previewUrl: 'https://wiki.dev.w33d.xyz/',
+    previewUrl: 'https://seu.dev.w33d.xyz/',
   },
   {
-    id: 'docs',
-    name: 'IF.Docs',
-    description: '使用指南与接口文档',
-    prodUrl: 'https://docs.iflink.tech/',
-    previewUrl: 'https://docs.dev.w33d.xyz/',
+    id: 'seu-forum',
+    name: 'SEU 经验论坛',
+    description: '课程、科研与校园经验',
+    prodUrl: 'https://forum.seu.wiki/',
+    previewUrl: 'https://seu-forum.dev.w33d.xyz/',
   },
   {
-    id: 'pay',
-    name: 'IF.Pay',
-    description: '统一收银与账单中心',
-    prodUrl: 'https://pay.iflink.tech/',
-    previewUrl: 'https://pay.dev.w33d.xyz/',
+    id: 'futuremap',
+    name: 'FutureMap',
+    description: '学院路径与成长地图',
+    prodUrl: 'https://futuremap.seu.wiki/',
+    previewUrl: 'https://futuremap.dev.w33d.xyz/',
   },
   {
-    id: 'forum',
-    name: 'IF.Forum',
-    description: '社区交流与问题反馈',
-    prodUrl: 'https://forum.iflink.tech/',
-    previewUrl: 'https://forum.dev.w33d.xyz/',
+    id: 'token',
+    name: '词来 Token',
+    description: '统一模型 API 网关',
+    prodUrl: 'https://token.iflink.tech/',
+    previewUrl: 'https://token.dev.w33d.xyz/',
+    current: true,
   },
   {
-    id: 'status',
-    name: 'IF.Status',
-    description: '服务状态与可用性监控',
-    prodUrl: 'https://status.iflink.tech/',
-    previewUrl: 'https://status.dev.w33d.xyz/',
+    id: 'lobby',
+    name: 'IF.Platform',
+    description: '开发者控制台与导航',
+    prodUrl: 'https://lobby.iflink.tech/',
+    previewUrl: 'https://lobby.dev.w33d.xyz/',
   },
 ]
 

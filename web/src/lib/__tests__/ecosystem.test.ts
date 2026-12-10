@@ -45,7 +45,10 @@ describe('ecosystem URL resolution', () => {
     ).toBe('https://accounts.dev.w33d.xyz/profile')
     expect(
       rewriteUrlForEnvironment('https://seu.wiki/guide', 'token.dev.w33d.xyz')
-    ).toBe('https://wiki.dev.w33d.xyz/guide')
+    ).toBe('https://seu.dev.w33d.xyz/guide')
+    expect(
+      rewriteUrlForEnvironment('https://forum.seu.wiki/', 'token.dev.w33d.xyz')
+    ).toBe('https://seu-forum.dev.w33d.xyz/')
   })
 
   test('preserves production URLs on non-preview hosts', () => {
