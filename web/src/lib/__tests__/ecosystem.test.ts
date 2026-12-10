@@ -27,10 +27,33 @@ import {
 
 describe('ecosystem URL resolution', () => {
   test('detects preview environment hostnames accurately', () => {
+    expect(isPreviewEnvironment('token.iflink.net')).toBe(true)
+    expect(isPreviewEnvironment('iflink.net')).toBe(true)
     expect(isPreviewEnvironment('token.dev.w33d.xyz')).toBe(true)
     expect(isPreviewEnvironment('dev.w33d.xyz')).toBe(true)
     expect(isPreviewEnvironment('token.iflink.tech')).toBe(false)
     expect(isPreviewEnvironment('localhost')).toBe(false)
+  })
+
+  test('rewrites production IF.Link and SEU.Wiki URLs on iflink.net preview hosts', () => {
+    expect(
+      rewriteUrlForEnvironment('https://iflink.tech/', 'token.iflink.net')
+    ).toBe('https://iflink.net/')
+    expect(
+      rewriteUrlForEnvironment(
+        'https://accounts.iflink.tech/profile',
+        'token.iflink.net'
+      )
+    ).toBe('https://accounts.iflink.net/profile')
+    expect(
+      rewriteUrlForEnvironment('https://seu.wiki/guide', 'token.iflink.net')
+    ).toBe('https://seu.iflink.net/guide')
+    expect(
+      rewriteUrlForEnvironment('https://forum.seu.wiki/', 'token.iflink.net')
+    ).toBe('https://seu-forum.iflink.net/')
+    const sites = getEcosystemSites('token.iflink.net')
+    expect(sites.find((site) => site.id === 'portal')?.url).toBe('https://iflink.net/')
+    expect(sites.find((site) => site.current)?.url).toBe('https://token.iflink.net/')
   })
 
   test('rewrites production IF.Link and SEU.Wiki URLs on preview hosts', () => {
