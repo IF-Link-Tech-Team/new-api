@@ -24,8 +24,8 @@
     "knip": "knip"
   },
   "dependencies": {
-    "@astryxdesign/core": "0.7.17",
-    "@astryxdesign/theme-neutral": "0.7.17",
+    "@astryxdesign/core": "0.7.22",
+    "@astryxdesign/theme-neutral": "0.7.22",
     "@base-ui/react": "^1.6.0",
     "@codemirror/lang-javascript": "^6.2.5",
     "@codemirror/lang-markdown": "^6.5.0",
@@ -90,6 +90,7 @@
     "zustand": "^5.0.14"
   },
   "devDependencies": {
+    "@astryxdesign/cli": "0.7.22",
     "@rsbuild/core": "^2.1.4",
     "@rsbuild/plugin-react": "^2.1.0",
     "@rsbuild/plugin-tailwindcss": "^2.0.3",

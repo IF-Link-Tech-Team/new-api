@@ -32,6 +32,11 @@ For commercial licensing, please contact support@quantumnous.com
  *   blocks so an explicit user choice overrides the preset's default radius.
  */
 
+/*
+ * DEPRECATED (Astryx rebuild Stage 1): Legacy theme presets loaded in layer(base)
+ * for unmigrated Stage 2 surfaces only. Astryx components strictly use
+ * @astryxdesign/theme-neutral factory defaults with no token overrides.
+ */
 /* ── Underground ──────────────────────────────────────────────────────── */
 [data-theme-preset='underground'] {
   --primary: oklch(0.5315 0.0694 156.19);
@@ -777,50 +782,6 @@ For commercial licensing, please contact support@quantumnous.com
     0 16px 36px -14px rgba(0, 0, 0, 0.65);
 
   --radius: 0.75rem;
-}
-
-/* ── IF.Link craft constraints ────────────────────────────────────────── */
-[data-theme-preset='iflink'] :is(
-  [data-slot='alert-description'],
-  [role='alert'] p,
-  [role='status'],
-  .prose p
-) {
-  max-width: 65ch;
-}
-
-[data-theme-preset='iflink'] :is(em, i:not([class])) {
-  font-style: normal;
-  font-weight: 600;
-}
-
-[data-theme-preset='iflink'] :is(u, ins) {
-  text-decoration: none;
-  font-weight: 600;
-}
-
-[data-theme-preset='iflink']
-  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--if-signal);
-  outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  [data-theme-preset='iflink'] button:not(:disabled):active,
-  [data-theme-preset='iflink'] [role='button']:not(:disabled):active,
-  [data-theme-preset='iflink'] a[data-slot='button']:active {
-    transform: scale(0.96);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-theme-preset='iflink'] *,
-  [data-theme-preset='iflink'] *::before,
-  [data-theme-preset='iflink'] *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
 }
 
 /* ── Font axis ────────────────────────────────────────────────────────────

@@ -16,25 +16,4 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-import { cn } from '@/lib/utils'
-
-function AspectRatio({
-  ratio,
-  className,
-  ...props
-}: React.ComponentProps<'div'> & { ratio: number }) {
-  return (
-    <div
-      data-slot='aspect-ratio'
-      style={
-        {
-          '--ratio': ratio,
-        } as React.CSSProperties
-      }
-      className={cn('relative aspect-(--ratio)', className)}
-      {...props}
-    />
-  )
-}
-
-export { AspectRatio }
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;

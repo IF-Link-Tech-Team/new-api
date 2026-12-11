@@ -16,6 +16,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+/**
+ * @deprecated Legacy UI primitive/wrapper retained only for unmigrated Stage 2 surfaces.
+ * Do not import in new or rebuilt Astryx surfaces; use `@astryxdesign/core/<Name>` instead.
+ */
 import { Button as ButtonPrimitive } from '@base-ui/react/button'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { isValidElement } from 'react'

@@ -94,6 +94,8 @@ For commercial licensing, please contact support@quantumnous.com
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* DEPRECATED (Astryx rebuild Stage 1): Legacy shadcn CSS variables kept in @layer base for unmigrated Stage 2 surfaces only. Astryx components use @astryxdesign/theme-neutral exclusively. */
+@layer base {
 :root {
   --radius: 1rem;
   --app-header-height: 3rem;
@@ -247,4 +249,5 @@ For commercial licensing, please contact support@quantumnous.com
     var(--foreground) 24%,
     var(--background)
   );
+}
 }

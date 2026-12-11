@@ -16,7 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
-@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+@import './layers.css';
 
 @import 'tailwindcss';
 @import '@astryxdesign/theme-neutral/fonts.css';
@@ -34,7 +34,7 @@ For commercial licensing, please contact support@quantumnous.com
 @import '@fontsource-variable/lora';
 
 @import './theme.css';
-@import './theme-presets.css';
+@import './theme-presets.css' layer(base);
 
 @layer base {
   :root {
@@ -134,58 +134,13 @@ For commercial licensing, please contact support@quantumnous.com
     cursor: pointer;
   }
 
-  /* Prevent focus zoom on mobile devices */
+  /* Prevent focus zoom on mobile devices (kept in base layer without !important so astryx-base is not inverted) */
   @media screen and (max-width: 767px) {
     input,
     select,
     textarea {
-      font-size: 16px !important;
+      font-size: 16px;
     }
-  }
-}
-
-/* Vercel Geist-style skeleton shimmer */
-.skeleton-shimmer {
-  background: linear-gradient(
-    90deg,
-    var(--skeleton-base) 0%,
-    var(--skeleton-base) 33%,
-    var(--skeleton-highlight) 50%,
-    var(--skeleton-base) 67%,
-    var(--skeleton-base) 100%
-  );
-  background-size: 300% 100%;
-  animation: skeleton-shimmer 1.8s ease-in-out infinite;
-}
-
-@keyframes skeleton-shimmer {
-  0% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: -100% 50%;
-  }
-}
-
-/* Override auto-skeleton-react inline styles with Vercel shimmer */
-.auto-skeleton-fade [class^='skeleton-'] {
-  background: linear-gradient(
-    90deg,
-    var(--skeleton-base) 0%,
-    var(--skeleton-base) 33%,
-    var(--skeleton-highlight) 50%,
-    var(--skeleton-base) 67%,
-    var(--skeleton-base) 100%
-  ) !important;
-  background-size: 300% 100% !important;
-  animation: skeleton-shimmer 1.8s ease-in-out infinite !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton-shimmer,
-  .auto-skeleton-fade [class^='skeleton-'] {
-    animation: none !important;
-    background: var(--skeleton-base) !important;
   }
 }
 
@@ -212,18 +167,7 @@ For commercial licensing, please contact support@quantumnous.com
   scrollbar-width: none; /* Firefox */
 }
 
-/* Tooltip content can still scroll, but should not show a distracting axis. */
-[data-slot='tooltip-content'],
-[data-slot='tooltip-content'] * {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
-[data-slot='tooltip-content']::-webkit-scrollbar,
-[data-slot='tooltip-content'] *::-webkit-scrollbar {
-  display: none;
-}
-
+/* DEPRECATED (Astryx rebuild Stage 1): legacy custom scrollbar utility retained only for unmigrated Stage 2 surfaces. */
 @utility hover-scrollbar {
   /* Hide scrollbar by default */
   scrollbar-width: thin;
@@ -257,22 +201,6 @@ For commercial licensing, please contact support@quantumnous.com
   }
 }
 
-@utility faded-bottom {
-  @apply after:pointer-events-none after:absolute after:start-0 after:bottom-0 after:hidden after:h-32 after:w-full after:rounded-b-2xl after:bg-[linear-gradient(180deg,_transparent_10%,_var(--background)_70%)] md:after:block;
-}
-
-.CollapsibleContent {
-  overflow: hidden;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .CollapsibleContent[data-open] {
-    animation: slideDown 300ms ease-out;
-  }
-  .CollapsibleContent:not([data-open]) {
-    animation: slideUp 300ms ease-out;
-  }
-}
-
 @keyframes slideDown {
   from {
     height: 0;
@@ -291,175 +219,13 @@ For commercial licensing, please contact support@quantumnous.com
   }
 }
 
-/* Launch UI Animations and Effects - Matching Template Exactly */
-@layer utilities {
-  /* Gradient utilities */
-  .bg-radial {
-    background-image: radial-gradient(var(--tw-gradient-stops));
+/* Vertical scroll animation for legacy home icon lists */
+@keyframes scroll-up {
+  0% {
+    transform: translateY(0);
   }
-
-  /* Glass morphism effects - matching Launch UI template */
-  .glass-1 {
-    @apply border-border from-card/80 to-card/40 dark:border-border/10 dark:border-b-border/5 dark:border-t-border/20 dark:from-card/5 dark:to-card/0 border bg-linear-to-b;
-  }
-
-  .glass-2 {
-    @apply border-border from-card/100 to-card/80 dark:border-border/10 dark:border-b-border/5 dark:border-t-border/20 dark:from-card/10 dark:to-card/5 border bg-linear-to-b;
-  }
-
-  .glass-3 {
-    @apply border-border from-card/30 to-card/20 dark:border-border/10 dark:border-t-border/20 dark:border-b-border/5 dark:from-primary/5 dark:to-primary/2 border bg-linear-to-b;
-  }
-
-  .glass-4 {
-    @apply border-border border-b-input/90 from-card/60 to-card/20 dark:border-border/10 dark:border-t-border/30 dark:from-primary/10 dark:to-primary/5 border bg-linear-to-b dark:border-b-0;
-  }
-
-  .glass-5 {
-    @apply border-border border-b-input from-card/100 to-card/20 dark:border-border/10 dark:border-t-border/30 dark:from-primary/15 dark:to-primary/5 border bg-linear-to-b dark:border-b-0;
-  }
-
-  /* Fade effects - matching Launch UI template */
-  .fade-x {
-    mask-image: linear-gradient(
-      to right,
-      transparent 0%,
-      black 25%,
-      black 75%,
-      transparent 100%
-    );
-  }
-
-  .fade-y {
-    mask-image: linear-gradient(
-      to top,
-      transparent 0%,
-      black 25%,
-      black 75%,
-      transparent 100%
-    );
-  }
-
-  .fade-top {
-    mask-image: linear-gradient(to bottom, transparent 0%, black 35%);
-  }
-
-  .fade-bottom {
-    mask-image: linear-gradient(to top, transparent 0%, black 35%);
-  }
-
-  .fade-top-lg {
-    mask-image: linear-gradient(to bottom, transparent 15%, black 100%);
-  }
-
-  .fade-bottom-lg {
-    mask-image: linear-gradient(to top, transparent 15%, black 100%);
-  }
-
-  .fade-left {
-    mask-image: linear-gradient(to right, transparent 0%, black 35%);
-  }
-
-  .fade-right {
-    mask-image: linear-gradient(to left, transparent 0%, black 35%);
-  }
-
-  .fade-left-lg {
-    mask-image: linear-gradient(to right, transparent 15%, black 100%);
-  }
-
-  .fade-right-lg {
-    mask-image: linear-gradient(to left, transparent 15%, black 100%);
-  }
-
-  /* Animations */
-  .animate-appear {
-    animation: appear 0.6s forwards ease-out;
-  }
-
-  .animate-appear-zoom {
-    animation: appear-zoom 0.6s forwards ease-out;
-  }
-
-  .animation-delay-100 {
-    animation-delay: 100ms;
-  }
-
-  .animation-delay-300 {
-    animation-delay: 300ms;
-  }
-
-  .animation-delay-700 {
-    animation-delay: 700ms;
-  }
-
-  .animation-delay-1000 {
-    animation-delay: 1000ms;
-  }
-
-  @keyframes appear {
-    0% {
-      opacity: 0;
-      transform: translateY(1rem);
-      filter: blur(0.5rem);
-    }
-    50% {
-      filter: blur(0);
-    }
-    100% {
-      opacity: 1;
-      transform: translateY(0);
-      filter: blur(0);
-    }
-  }
-
-  @keyframes appear-zoom {
-    0% {
-      opacity: 0;
-      transform: scale(0.5);
-    }
-    100% {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-
-  /* Vertical scroll animation for icon lists */
-  @keyframes scroll-up {
-    0% {
-      transform: translateY(0);
-    }
-    100% {
-      transform: translateY(-50%);
-    }
-  }
-
-  .animate-scroll-up {
-    animation: scroll-up 20s linear infinite;
-    will-change: transform;
-  }
-
-  .animate-scroll-down {
-    animation: scroll-up 20s linear infinite reverse;
-    will-change: transform;
-  }
-
-  /* Pause animation on hover */
-  .scroll-container:hover .animate-scroll-up,
-  .scroll-container:hover .animate-scroll-down {
-    animation-play-state: paused;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-appear,
-  .animate-appear-zoom,
-  .animate-scroll-up,
-  .animate-scroll-down,
-  [data-slot='table'] tbody tr {
-    animation: none !important;
-    opacity: 1;
-    transform: none;
+  100% {
+    transform: translateY(-50%);
   }
 }
 
@@ -474,18 +240,7 @@ For commercial licensing, please contact support@quantumnous.com
   }
 }
 
-[data-stream-fade] {
-  animation: stream-fade-in 250ms ease-out both;
-  animation-delay: var(--stream-fade-delay, 0ms);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-stream-fade] {
-    animation: none;
-  }
-}
-
-/* ── Landing page scroll-triggered animations ── */
+/* ── Legacy landing page scroll-triggered animations ── */
 @keyframes landing-fade-up {
   from {
     opacity: 0;
@@ -535,93 +290,6 @@ For commercial licensing, please contact support@quantumnous.com
   }
 }
 
-.landing-animate-fade-up {
-  animation: landing-fade-up 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.landing-animate-fade-in {
-  animation: landing-fade-in 220ms ease-out both;
-}
-.landing-animate-scale-in {
-  animation: landing-scale-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.landing-animate-fade-left {
-  animation: landing-fade-left 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.landing-animate-fade-right {
-  animation: landing-fade-right 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .landing-animate-fade-up,
-  .landing-animate-fade-in,
-  .landing-animate-scale-in,
-  .landing-animate-fade-left,
-  .landing-animate-fade-right {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
-}
-
-/* Micro-interactions — Vercel-style subtle hover/active feedback */
-@media (prefers-reduced-motion: no-preference) {
-  [data-slot='card']:not([data-card-hover='false']) {
-    transition:
-      transform 160ms ease,
-      opacity 160ms ease;
-  }
-
-  @media (min-width: 641px) {
-    [data-slot='card']:not([data-card-hover='false']):hover {
-      transform: translateY(-1px);
-    }
-  }
-
-  button:not(:disabled):active,
-  [role='button']:not(:disabled):active {
-    transform: scale(0.96);
-  }
-
-  [data-slot='table'] tr {
-    transition: background-color 120ms ease;
-  }
-
-  /* Only fill the entrance delay; completed animations must release transform/opacity. */
-  [data-slot='table'] tbody tr {
-    animation: tableRowEnter 0.2s cubic-bezier(0.33, 1, 0.68, 1) backwards;
-  }
-  [data-slot='table'] tbody tr:nth-child(2) {
-    animation-delay: 25ms;
-  }
-  [data-slot='table'] tbody tr:nth-child(3) {
-    animation-delay: 50ms;
-  }
-  [data-slot='table'] tbody tr:nth-child(4) {
-    animation-delay: 75ms;
-  }
-  [data-slot='table'] tbody tr:nth-child(5) {
-    animation-delay: 100ms;
-  }
-  [data-slot='table'] tbody tr:nth-child(6) {
-    animation-delay: 125ms;
-  }
-  [data-slot='table'] tbody tr:nth-child(7) {
-    animation-delay: 150ms;
-  }
-  [data-slot='table'] tbody tr:nth-child(8) {
-    animation-delay: 175ms;
-  }
-  [data-slot='table'] tbody tr:nth-child(9) {
-    animation-delay: 200ms;
-  }
-  [data-slot='table'] tbody tr:nth-child(10) {
-    animation-delay: 225ms;
-  }
-  [data-slot='table'] tbody tr:nth-child(n + 11) {
-    animation-delay: 250ms;
-  }
-}
-
 @keyframes tableRowEnter {
   from {
     opacity: 0;
@@ -630,62 +298,6 @@ For commercial licensing, please contact support@quantumnous.com
   to {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-
-/* Tabular numbers for data-heavy contexts */
-[data-slot='table'] td,
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Long list rendering optimization */
-.content-auto {
-  content-visibility: auto;
-  contain-intrinsic-size: 0 80px;
-}
-
-/* ── Hero terminal demo animations ── */
-@keyframes terminal-demo-blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0;
-  }
-}
-.terminal-demo-blink {
-  animation: terminal-demo-blink 1s step-end infinite;
-}
-
-@keyframes terminal-demo-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.terminal-demo-spin {
-  animation: terminal-demo-spin 0.8s linear infinite;
-}
-
-@keyframes terminal-demo-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.3;
-  }
-}
-.terminal-demo-pulse {
-  animation: terminal-demo-pulse 1.5s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .terminal-demo-blink,
-  .terminal-demo-spin,
-  .terminal-demo-pulse {
-    animation: none !important;
   }
 }
 
@@ -702,47 +314,209 @@ For commercial licensing, please contact support@quantumnous.com
   }
 }
 
-/* Border-only effect: the conic gradient covers the whole layer, but the
- * two-layer mask (content-box XOR full box) keeps only a `padding`-wide
- * ring visible, so the highlight hugs the rounded perimeter. Animating
- * the gradient's start angle makes the bright segment travel around all
- * four edges and corners without touching the interior. */
-.auto-group-flow-border {
-  padding: 1.5px;
-  border-radius: inherit;
-  background: conic-gradient(
-    from var(--auto-group-flow-angle),
-    transparent 0deg,
-    transparent 240deg,
-    color-mix(in oklch, var(--primary) 45%, transparent) 300deg,
-    var(--primary) 342deg,
-    transparent 360deg
-  );
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  animation: auto-group-flow-border-travel 3.2s linear infinite;
+/* DEPRECATED (Astryx rebuild Stage 1): legacy utilities retained only for unmigrated Stage 2 surfaces. */
+@layer utilities {
+  /* DEPRECATED: referenced only by src/components/layout/components/glow.tsx */
+  .bg-radial {
+    background-image: radial-gradient(var(--tw-gradient-stops));
+  }
+
+  /* DEPRECATED: referenced only by src/features/home/components/scrolling-icons.tsx */
+  .animate-scroll-up {
+    animation: scroll-up 20s linear infinite;
+    will-change: transform;
+  }
+
+  .animate-scroll-down {
+    animation: scroll-up 20s linear infinite reverse;
+    will-change: transform;
+  }
+
+  .scroll-container:hover .animate-scroll-up,
+  .scroll-container:hover .animate-scroll-down {
+    animation-play-state: paused;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-scroll-up,
+    .animate-scroll-down {
+      animation: none;
+      opacity: 1;
+      transform: none;
+    }
+  }
 }
 
-.auto-group-flow-border-subtle {
-  padding: 1px;
-  background: conic-gradient(
-    from var(--auto-group-flow-angle),
-    transparent 0deg 300deg,
-    color-mix(in oklch, var(--primary) 30%, transparent) 318deg,
-    var(--primary) 348deg,
-    transparent 360deg
-  );
-  animation-duration: 3s;
-}
+/* DEPRECATED (Astryx rebuild Stage 1): legacy component styles scoped inside @layer components so nothing unlayered beats astryx-base/astryx-theme. */
+@layer components {
+  /* Tooltip content can still scroll, but should not show a distracting axis. */
+  [data-slot='tooltip-content'],
+  [data-slot='tooltip-content'] * {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
 
-@media (prefers-reduced-motion: reduce) {
-  .auto-group-flow-border {
+  [data-slot='tooltip-content']::-webkit-scrollbar,
+  [data-slot='tooltip-content'] *::-webkit-scrollbar {
     display: none;
+  }
+
+  /* DEPRECATED: legacy shadcn collapsible animation */
+  .CollapsibleContent {
+    overflow: hidden;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .CollapsibleContent[data-open] {
+      animation: slideDown 300ms ease-out;
+    }
+    .CollapsibleContent:not([data-open]) {
+      animation: slideUp 300ms ease-out;
+    }
+  }
+
+  [data-stream-fade] {
+    animation: stream-fade-in 250ms ease-out both;
+    animation-delay: var(--stream-fade-delay, 0ms);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-stream-fade] {
+      animation: none;
+    }
+  }
+
+  /* DEPRECATED: legacy landing page scroll-triggered animations */
+  .landing-animate-fade-up {
+    animation: landing-fade-up 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .landing-animate-fade-in {
+    animation: landing-fade-in 220ms ease-out both;
+  }
+  .landing-animate-scale-in {
+    animation: landing-scale-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .landing-animate-fade-left {
+    animation: landing-fade-left 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .landing-animate-fade-right {
+    animation: landing-fade-right 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .landing-animate-fade-up,
+    .landing-animate-fade-in,
+    .landing-animate-scale-in,
+    .landing-animate-fade-left,
+    .landing-animate-fade-right,
+    [data-slot='table'] tbody tr {
+      animation: none;
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* DEPRECATED: legacy shadcn slot micro-interactions (strictly scoped to legacy data-slot, never global button/role=button) */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-slot='card']:not([data-card-hover='false']) {
+      transition:
+        transform 160ms ease,
+        opacity 160ms ease;
+    }
+
+    @media (min-width: 641px) {
+      [data-slot='card']:not([data-card-hover='false']):hover {
+        transform: translateY(-1px);
+      }
+    }
+
+    [data-slot='button']:not(:disabled):active {
+      transform: scale(0.96);
+    }
+
+    [data-slot='table'] tr {
+      transition: background-color 120ms ease;
+    }
+
+    /* Only fill the entrance delay; completed animations must release transform/opacity. */
+    [data-slot='table'] tbody tr {
+      animation: tableRowEnter 0.2s cubic-bezier(0.33, 1, 0.68, 1) backwards;
+    }
+    [data-slot='table'] tbody tr:nth-child(2) {
+      animation-delay: 25ms;
+    }
+    [data-slot='table'] tbody tr:nth-child(3) {
+      animation-delay: 50ms;
+    }
+    [data-slot='table'] tbody tr:nth-child(4) {
+      animation-delay: 75ms;
+    }
+    [data-slot='table'] tbody tr:nth-child(5) {
+      animation-delay: 100ms;
+    }
+    [data-slot='table'] tbody tr:nth-child(6) {
+      animation-delay: 125ms;
+    }
+    [data-slot='table'] tbody tr:nth-child(7) {
+      animation-delay: 150ms;
+    }
+    [data-slot='table'] tbody tr:nth-child(8) {
+      animation-delay: 175ms;
+    }
+    [data-slot='table'] tbody tr:nth-child(9) {
+      animation-delay: 200ms;
+    }
+    [data-slot='table'] tbody tr:nth-child(10) {
+      animation-delay: 225ms;
+    }
+    [data-slot='table'] tbody tr:nth-child(n + 11) {
+      animation-delay: 250ms;
+    }
+  }
+
+  /* Tabular numbers for legacy data-slot tables */
+  [data-slot='table'] td,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* DEPRECATED: legacy auto-group flowing border (referenced by Stage 2 unmigrated surfaces) */
+  .auto-group-flow-border {
+    padding: 1.5px;
+    border-radius: inherit;
+    background: conic-gradient(
+      from var(--auto-group-flow-angle),
+      transparent 0deg,
+      transparent 240deg,
+      color-mix(in oklch, var(--primary) 45%, transparent) 300deg,
+      var(--primary) 342deg,
+      transparent 360deg
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: auto-group-flow-border-travel 3.2s linear infinite;
+  }
+
+  .auto-group-flow-border-subtle {
+    padding: 1px;
+    background: conic-gradient(
+      from var(--auto-group-flow-angle),
+      transparent 0deg 300deg,
+      color-mix(in oklch, var(--primary) 30%, transparent) 318deg,
+      var(--primary) 348deg,
+      transparent 360deg
+    );
+    animation-duration: 3s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .auto-group-flow-border {
+      display: none;
+    }
   }
 }

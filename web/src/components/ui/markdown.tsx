@@ -16,6 +16,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+/**
+ * @deprecated Legacy UI primitive/wrapper retained only for unmigrated Stage 2 surfaces.
+ * Do not import in new or rebuilt Astryx surfaces; use `@astryxdesign/core/<Name>` instead.
+ */
 import DOMPurify from 'dompurify'
 import * as katex from 'katex'
 
