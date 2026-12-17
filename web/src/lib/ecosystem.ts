@@ -25,7 +25,7 @@ export interface EcosystemSite {
   current?: boolean
 }
 
-const PREVIEW_ROOT_DOMAINS = ['iflink.net', 'dev.w33d.xyz'] as const
+const PREVIEW_ROOT_DOMAINS = ['dev.iflink.tech', 'iflink.net', 'dev.w33d.xyz'] as const
 
 export function getPreviewRootDomain(hostname?: string): string | null {
   const host = (
@@ -59,6 +59,9 @@ export function rewriteUrlForEnvironment(
   try {
     const parsed = new URL(url)
     const targetHost = parsed.hostname.toLowerCase()
+    if (targetHost === previewRoot || targetHost.endsWith(`.${previewRoot}`)) {
+      return url
+    }
     if (targetHost === 'iflink.tech' || targetHost === 'www.iflink.tech') {
       parsed.hostname = previewRoot
       return parsed.toString()

@@ -32,6 +32,9 @@ export function getSharedThemeCookieDomain(hostname?: string): string | null {
     hostname ??
     (typeof window !== 'undefined' ? window.location.hostname : '')
   ).toLowerCase()
+  if (host === 'dev.iflink.tech' || host.endsWith('.dev.iflink.tech')) {
+    return '.dev.iflink.tech'
+  }
   if (host === 'iflink.net' || host.endsWith('.iflink.net')) {
     return '.iflink.net'
   }
